@@ -28,7 +28,9 @@ B. PROJECT REVIEW
 
 2. Architecture Summary
     Development Environment:
-        I will use HTML, CSS, React, JavaScript, Vite, TypeScript, SQL, and Firebase for this project.
+        I will use HTML, CSS, React, TypeScript, Vite, and SQL for this project.
+        Supabase will provide authentication and backend services, with PostgreSQL as the database.
+
         I Gave ChatGPT the context of the application and it confirmed the development set I should use.
 
         From the DevStructure Screenshot I was able to start to build simple architecture for my project
