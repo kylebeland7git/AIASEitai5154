@@ -12,7 +12,285 @@ A. PROJECT OUTLINE
     Claude: Architecture, UI Design, Testing, Implementation
     ChatGPT: Architecture, Documentation
     Gemini: Design
-3. SDLC
+3. SDLC - ChatGPT
+
+
+**Project Name:** SmartDice
+
+**Project Purpose:**
+
+SmartDice is a simulated sports betting web application designed to give users an environment to place fictional bets and track their simulated earnings and losses without risking real money.
+
+**Project Scope:**
+
+The application will include the following primary features:
+
+- **User Authentication:** Users can create accounts, log in, and access their personal betting history.
+- **Simulated Betting:** Users can place fictional bets on upcoming sporting events using simulated funds.
+- **Bet Tracking:** Users can track active bets and view their results as sporting events are completed.
+- **Earnings and Losses:** A progress bar and statistics dashboard will display users' overall simulated earnings and losses, including recent performance.
+- **Daily Shuffle:** A daily feature that presents users with a new selection of betting opportunities.
+- **Previous Session Results:** When users log in on a separate day, they can review the results of bets from their previous session.
+
+**Project Constraints and Assumptions:**
+
+- The application will not support real-money gambling, deposits, withdrawals, or cash-outs.
+- All betting activity and financial statistics will be simulated.
+- Users will need an internet connection to access the application and its backend services.
+- Supabase will handle authentication and database services.
+- Sports event information and results will need to come from a data source or simulated development data.
+- The application will be developed within the time constraints of the final project.
+
+**Development Approach:**
+
+The project will follow an iterative development approach. Instead of attempting to build the entire application at once, development will be divided into smaller features. AI will assist with planning, generating code, debugging, and improving each feature throughout development.
+
+## 2. Requirements Engineering
+
+### Functional Requirements
+
+The application must provide the following functionality:
+
+1. **Account Management:** Users must be able to register, log in, and securely access their accounts.
+2. **User Dashboard:** Users must have access to a dashboard displaying their betting activity and performance.
+3. **Bet Placement:** Users must be able to select a sporting event, choose a betting option, enter a simulated wager, and submit it.
+4. **Bet Status Tracking:** The application must distinguish between active, won, and lost bets.
+5. **Earnings and Losses:** The application must calculate and display simulated earnings and losses based on completed bets.
+6. **Daily Shuffle:** Users must receive a refreshed selection of betting opportunities each day.
+7. **Previous Session Results:** Users must be able to review the results of their previous betting session when returning on a different day.
+8. **Data Persistence:** User accounts, betting history, and relevant statistics must persist between sessions.
+
+### Non-Functional Requirements
+
+1. **Security:** User information and betting records must be protected through authentication, authorization, and database security policies.
+2. **Performance:** The application should load efficiently and update betting information without unnecessary delays.
+3. **Usability:** The interface should be simple to navigate, with clearly displayed betting information and statistics.
+4. **Reliability:** Betting records and calculated statistics should remain consistent when users refresh or revisit the application.
+5. **Maintainability:** The application should use organized, reusable components and a structured codebase.
+6. **Responsiveness:** The application should function across desktop and mobile screen sizes.
+7. **Data Integrity:** Users must not be able to manipulate their simulated betting results or access another user's records.
+
+### User Personas
+
+**Persona 1: Casual Sports Bettor**
+
+- Interested in sports and betting but does not necessarily want to risk real money.
+- Wants a simple way to experiment with different bets.
+- Values an easy-to-understand interface and performance tracking.
+
+**Persona 2: Competitive Sports Bettor**
+
+- Frequently follows sporting events and betting odds.
+- Wants to track betting performance over time.
+- Values accurate calculations, betting history, and updated event information.
+
+### User Stories
+
+- As a user, I want to create an account so that I can save my betting history.
+- As a user, I want to place simulated bets so that I can experiment without risking real money.
+- As a user, I want to track active bets so that I can see how my selections are performing.
+- As a user, I want to view my overall earnings and losses so that I can evaluate my performance.
+- As a user, I want a daily selection of new bets so that I have new opportunities to participate.
+- As a returning user, I want to see my previous session's results so that I can review what happened while I was away.
+
+## 3. System Design and UI Design
+
+### System Architecture
+
+SmartDice will use a client-server architecture with a React frontend connected to Supabase backend services.
+
+**Frontend:**
+- HTML
+- CSS
+- React
+- TypeScript
+- Vite
+
+**Backend:**
+- Supabase Authentication
+- Supabase backend services
+- PostgreSQL database
+
+**Architecture Responsibilities:**
+
+- **React:** Handles the application's user interface and interactive components.
+- **TypeScript:** Provides structured typing and helps prevent errors during development.
+- **Vite:** Provides the development environment and application build tools.
+- **Supabase Authentication:** Handles user registration, login, and authentication sessions.
+- **PostgreSQL:** Stores user information, betting records, event information, and historical results.
+- **Supabase Row Level Security (RLS):** Restricts database access so users can only access records they are authorized to view or modify.
+
+### Database Design
+
+The database will need to support the following primary information:
+
+- User profiles and account information.
+- Sporting events and betting options.
+- Individual simulated bets and wager amounts.
+- Bet outcomes and payout calculations.
+- Historical performance and session results.
+- Daily Shuffle selections.
+
+### UI/UX Design
+
+The application will use a sports betting-inspired interface while maintaining a simple and accessible layout.
+
+Primary interface components will include:
+
+- **Dashboard:** Displays the user's overall betting performance and recent activity.
+- **Betting Interface:** Displays available sporting events, betting options, and wager entry.
+- **Bet History:** Displays previous bets and their outcomes.
+- **Daily Shuffle:** Displays the daily selection of betting opportunities.
+- **Account Interface:** Provides account management and authentication.
+
+### Important Design Decisions
+
+- React and TypeScript were selected to support reusable components and organized application development.
+- Supabase was selected to simplify authentication and backend development.
+- PostgreSQL was selected to provide a structured database for user accounts and betting records.
+- The application will use simulated betting rather than real-money transactions to avoid introducing actual financial risk.
+- User-specific records will be protected through database-level authorization rather than relying exclusively on frontend restrictions.
+
+## 4. Implementation
+
+### AI-Assisted Development
+
+AI will be used throughout implementation to generate, review, debug, and improve the application.
+
+The primary AI development tool will be Claude, with ChatGPT assisting in planning, architecture, and documentation. Gemini will be used for image generation and visual assets.
+
+**Claude – Primary Development Tool**
+
+- Generate React components and application features.
+- Develop TypeScript functionality.
+- Assist with Supabase integration and database operations.
+- Improve UI layouts and styling.
+- Identify and resolve programming errors.
+- Assist with implementation testing.
+
+**ChatGPT – Planning and Documentation**
+
+- Develop the SDLC and project requirements.
+- Review architectural decisions.
+- Assist with prompt engineering.
+- Organize technical documentation.
+- Evaluate AI-generated solutions and development decisions.
+
+**Gemini – Visual Design**
+
+- Generate visual assets and supporting graphics.
+- Explore design concepts and visual styles.
+- Assist with the application's overall visual identity.
+
+### Implementation Iterations
+
+Development will be completed through multiple iterations rather than a single code-generation process.
+
+**Iteration 1 – Initial Structure**
+- Establish the React, TypeScript, and Vite development environment.
+- Create the initial project structure.
+- Develop the basic application layout and navigation.
+
+**Iteration 2 – Authentication and Database**
+- Integrate Supabase.
+- Create user registration and login functionality.
+- Establish the database structure and user-specific data access.
+
+**Iteration 3 – Core Betting Functionality**
+- Develop the betting interface.
+- Implement simulated wager submission.
+- Create bet tracking and outcome calculations.
+
+**Iteration 4 – Dashboard and Additional Features**
+- Implement earnings and losses statistics.
+- Develop the Daily Shuffle feature.
+- Implement previous session results.
+
+**Iteration 5 – Refinement**
+- Improve the interface and responsiveness.
+- Resolve remaining bugs.
+- Review application security and overall performance.
+
+Screenshots of important prompts, generated code, and resulting changes will be included as evidence of these iterations.
+
+## 5. Testing
+
+### Testing Strategy
+
+Testing will be performed throughout development to verify that individual features work correctly and that the application functions as a complete system.
+
+**Manual Testing**
+
+- Verify that users can register, log in, and log out.
+- Verify that users can successfully place simulated bets.
+- Verify that bet outcomes are reflected correctly.
+- Confirm that earnings and losses update after completed bets.
+- Verify that Daily Shuffle selections refresh as intended.
+- Confirm that previous session results appear when returning on a separate day.
+- Test the application across desktop and mobile screen sizes.
+
+**Functional Testing**
+
+- Verify that all buttons, navigation elements, and interactive components work as expected.
+- Test invalid wager amounts and incomplete inputs.
+- Verify that active, won, and lost bets display the correct information.
+- Confirm that user information persists after refreshing or logging out.
+
+**Security Testing**
+
+- Verify that users cannot access another user's betting records.
+- Test authentication and authorization restrictions.
+- Confirm that database access is restricted through Row Level Security.
+- Verify that privileged credentials are not exposed in frontend code.
+- Test that users cannot manipulate their betting results through modified client requests.
+
+**AI-Assisted Testing**
+
+Claude will assist with identifying potential bugs, reviewing code, and developing test cases. ChatGPT can help evaluate test coverage and organize testing documentation.
+
+All AI-generated testing suggestions will be reviewed and executed against the actual application before being considered successful.
+
+### Testing Documentation
+
+Testing results will be documented with:
+
+- Test descriptions and expected results.
+- Actual results.
+- Pass/fail status.
+- Screenshots of successful tests.
+- Examples of bugs discovered and how they were resolved.
+
+## 6. Documentation
+
+The project will include technical documentation explaining the application's architecture, security, implementation, and development process.
+
+**Supporting Documentation:**
+
+- **architecture.md:** Explains the system architecture, technology stack, database structure, and relationships between application components.
+- **security.md:** Documents authentication, authorization, database security, and protection of user information.
+- **CLAUDE.md:** Provides Claude with project-specific instructions, development conventions, architecture information, and coding expectations.
+
+**AI Workflow Documentation:**
+
+An important part of the project is documenting how AI was used throughout the development lifecycle.
+
+The documentation will include:
+
+1. Screenshots of prompts used with Claude, ChatGPT, and Gemini.
+2. Examples of initial prompts and improved prompts.
+3. Examples of AI-generated code and the resulting implementation.
+4. Examples of bugs or incorrect solutions produced by AI.
+5. Examples of manually correcting or rejecting AI-generated solutions.
+6. Explanations of how AI contributed to architectural and development decisions.
+7. Reflections on the strengths and limitations of each AI tool.
+
+The purpose of this documentation is to demonstrate the development process and evaluate AI as an engineering tool, rather than simply presenting the final application.
+
+
+
+
+
+
 
 B. PROJECT REVIEW
 
