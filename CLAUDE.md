@@ -1,1 +1,12 @@
 Claude
+
+## SmartDice betting invariants
+
+- SmartDice is practice-only. Do not add real-money deposits, withdrawals, or cash-outs.
+- Reuse `public.events` and `public.bets`; do not create a second event or bet lifecycle.
+- Never write bets or simulated balances directly from browser code. Use the authorized Supabase RPCs and preserve database-side validation and row-level access.
+- A slip contains 1–10 selections, at most one per market, and captures each leg's odds at placement. Only `scheduled` events starting within the next 168 hours accept wagers; enforce the same boundary in the UI and trusted RPC.
+- Pending bets are not realized profit/loss. A voided leg or cancelled event refunds the entire slip stake; net is zero. Otherwise a losing leg loses the slip, and all winning legs settle using saved odds and trusted market results.
+- `public.events` and `public.bets` remain the event and bet lifecycles. Reuse `public.event_markets`, `public.market_outcomes`, and `public.bet_legs`; do not create browser-side bet or balance writes.
+- Do not fabricate fixtures or odds. Display all supplied scheduled events and available market lines without requiring a daily minimum.
+- Add focused tests for business calculations and run the documented build and lint checks when changing the betting flow.

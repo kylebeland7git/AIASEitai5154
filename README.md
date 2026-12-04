@@ -11,7 +11,7 @@ A. PROJECT OUTLINE
 
     Claude: Architecture, UI Design, Testing, Implementation
     ChatGPT: Architecture, Documentation
-    Gemini: Design
+    Gemini: Graphic Design(Logos, color decision)
 3. SDLC - ChatGPT
 
 
@@ -53,7 +53,7 @@ The application must provide the following functionality:
 
 1. **Account Management:** Users must be able to register, log in, and securely access their accounts.
 2. **User Dashboard:** Users must have access to a dashboard displaying their betting activity and performance.
-3. **Bet Placement:** Users must be able to select a sporting event, choose a betting option, enter a simulated wager, and submit it.
+3. **Bet Placement:** Users must be able to select a sporting event, choose a betting option, enter a simulated wager, and submit it. Wagers are accepted only for scheduled events starting within the next 168 hours; events farther out remain visible but unavailable for betting.
 4. **Bet Status Tracking:** The application must distinguish between active, won, and lost bets.
 5. **Earnings and Losses:** The application must calculate and display simulated earnings and losses based on completed bets.
 6. **Daily Shuffle:** Users must receive a refreshed selection of betting opportunities each day.
@@ -200,6 +200,7 @@ Development will be completed through multiple iterations rather than a single c
 - Develop the betting interface.
 - Implement simulated wager submission.
 - Create bet tracking and outcome calculations.
+- Allow wager placement only during the 168 hours before a scheduled event starts, enforced by both the UI and database.
 
 **Iteration 4 – Dashboard and Additional Features**
 - Implement earnings and losses statistics.
@@ -223,6 +224,7 @@ Testing will be performed throughout development to verify that individual featu
 
 - Verify that users can register, log in, and log out.
 - Verify that users can successfully place simulated bets.
+- Verify that an event exactly seven days away is bettable, one more than seven days away is not, and started events are closed.
 - Verify that bet outcomes are reflected correctly.
 - Confirm that earnings and losses update after completed bets.
 - Verify that Daily Shuffle selections refresh as intended.
@@ -286,6 +288,37 @@ The documentation will include:
 
 The purpose of this documentation is to demonstrate the development process and evaluate AI as an engineering tool, rather than simply presenting the final application.
 
+## Current functional MVP: simulated betting
+
+The connected betting flow uses the existing event catalog and bet lifecycle, a $1,000 starting practice balance, active/settled bet history, and actual all-time and rolling seven-day performance. Events can have moneyline, spread, total, and player-prop markets. A slip can contain up to 10 selections, with one selection per market; each leg's odds are captured when the slip is placed.
+
+Business rules:
+
+- Wagers are simulated only, from $1.00 to $1,000.00, and cannot exceed the available balance.
+- Slips whose potential return exceeds the supported simulated wallet balance are rejected by both the UI and database.
+- Bets are accepted only for `scheduled` events starting within the next 168 hours. Events more than seven days away remain scheduled but cannot accept bets yet; `live` events do not accept new bets.
+- A `public.bets` row is one single or multi-selection slip. `public.bet_legs` stores each selected outcome and its locked odds; the browser can read but cannot write bets, legs, outcomes, or wallet balances.
+- Market outcomes are set to `won`, `lost`, or `void` by trusted database access. A completed event settles a slip once all its selected legs have final results. If any leg is void or its event is cancelled, the full stake is refunded and the slip records zero net gain/loss. Otherwise, any losing leg loses the slip; all winning legs pay the stake multiplied by their saved odds.
+- Pending bets are excluded from realized net and win rate. Voided bets are refunded and have zero net. The seven-day performance period is based on settlement time.
+- Event outcomes, payouts, wallet balances, and bet ownership are controlled in PostgreSQL; the browser cannot write those tables directly.
+
+To try this flow in a development project, apply migrations in order: the existing event/bet migration, `supabase/migrations/20261204103000_add_simulated_betting_workflow.sql`, `supabase/migrations/20261204111500_enforce_seven_day_betting_window.sql`, then `supabase/migrations/20261205100000_add_markets_and_parlays.sql`. Optionally run `supabase/seed.sql` in that development database to add synthetic sample events and moneyline markets. Do not run sample data in production.
+
+To add actual scheduled events, provide the sport/league, participants, start timestamp with its time zone, and each available market line and outcome odds. Insert the event into `public.events`, create each line in `public.event_markets`, then insert its priced outcomes in `public.market_outcomes`. The app displays all scheduled catalog events and available market outcomes; it does not invent fixtures or require an artificial minimum count. The event may be inserted earlier and becomes bettable automatically when it enters the 168-hour window. Spread lines belong on each outcome; totals and player-prop lines belong on their market.
+
+The supplied December 4–13 schedule is in `supabase/fixtures_20261204_20261213.sql`. It includes 126 named matchups with Eastern timestamps, skips the two MLS fixtures whose teams are TBD, and follows the listed rows where the stated NFL and Premier League totals disagree. Run it only after the market/parlay migration. It inserts events only; odds, markets, and user bets must be added separately.
+
+To settle a result, set each selected `market_outcomes.result` to `won`, `lost`, or `void` using trusted database access, then mark the event `completed`. To cancel an event, set its status to `cancelled`; every pending slip containing a leg from that event receives a full stake refund and zero net.
+
+Focused checks for this slice:
+
+```powershell
+node --experimental-strip-types --test tests/bettingMath.test.ts
+npm run build
+npm run lint
+```
+
+Daily Shuffle, previous-session results, monthly calendar, and fantasy leagues remain planned work.
 
 
 
@@ -303,6 +336,9 @@ B. PROJECT REVIEW
         - A progress bar that shows all time 'earnings and losses' as well as recent
         - Daily Shuffle of new bets
         - Feature that shows last logins results, if login happened on a separate day
+        -Customize own bets based on catalog of events
+        -Betting calender of own progress. 
+        -Betting Fantasy league where you can invite other players. ( Parameters include: bets per day max, league/sport selection, season modes, etc)
 
 2. Architecture Summary
     Development Environment:

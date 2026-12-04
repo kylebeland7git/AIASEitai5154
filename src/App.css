@@ -21,24 +21,16 @@
 }
 
 .brand {
-  gap: 11px;
   color: var(--text-strong);
-  font-size: 19px;
-  font-weight: 750;
-  letter-spacing: -0.5px;
   text-decoration: none;
 }
 
-.brand-mark {
-  width: 34px;
-  height: 34px;
+.brand-logo {
   display: grid;
-  place-items: center;
-  border-radius: 11px;
-  color: #101714;
-  background: var(--accent);
-  font-size: 19px;
-  font-weight: 850;
+  width: clamp(116px, 13vw, 144px);
+  height: auto;
+  filter: hue-rotate(220deg) saturate(0.75) brightness(1.8);
+  mix-blend-mode: screen;
 }
 
 .account-controls {
@@ -288,6 +280,178 @@
   font-size: 14px;
 }
 
+.dashboard-overview {
+  margin-bottom: 48px;
+}
+
+.dashboard-overview > h2,
+.subsection-heading h2 {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: 21px;
+  letter-spacing: -0.5px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.stat-card {
+  min-height: 112px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.stat-card > span {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.stat-card > strong {
+  color: var(--text-strong);
+  font-size: 21px;
+  letter-spacing: -0.5px;
+}
+
+.stat-card > small {
+  color: #7f8a82;
+  font-size: 10px;
+}
+
+.stat-card.balance-stat {
+  border-color: #3a5544;
+  background: linear-gradient(145deg, #1d2b22, var(--panel));
+}
+
+.stat-card .positive,
+.bet-row-details .positive,
+.performance-return.positive,
+.performance-net.positive {
+  color: var(--accent);
+}
+
+.stat-card .negative,
+.bet-row-details .negative,
+.performance-return.negative,
+.performance-net.negative {
+  color: #ff9a92;
+}
+
+.performance-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.performance-meter {
+  padding: 17px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #151b17;
+}
+
+.performance-meter-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.performance-meter-heading h3 {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: 12px;
+}
+
+.performance-return {
+  font-size: 10px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.performance-return.neutral,
+.performance-net.neutral {
+  color: var(--text-muted);
+}
+
+.performance-net {
+  margin: 15px 0 10px;
+  font-size: 20px;
+  font-weight: 750;
+  letter-spacing: -0.5px;
+}
+
+.performance-track {
+  position: relative;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #29312c;
+}
+
+.performance-center {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  background: #d3ddd6;
+  transform: translateX(-50%);
+}
+
+.performance-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+}
+
+.performance-fill.positive {
+  background: var(--accent);
+}
+
+.performance-fill.negative {
+  background: #ef887f;
+}
+
+.performance-fill.neutral {
+  background: #87958a;
+}
+
+.performance-caption {
+  margin: 10px 0 0;
+  color: #7f8a82;
+  font-size: 10px;
+}
+
+.subsection-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.subsection-heading .muted {
+  margin: 7px 0 0;
+  font-size: 12px;
+}
+
+.matchups-section {
+  margin-bottom: 48px;
+}
+
 .signed-in-badge,
 .event-status {
   display: inline-flex;
@@ -359,6 +523,16 @@
   background: #382522;
 }
 
+.event-status.completed {
+  color: #a7e8ba;
+}
+
+.event-status.cancelled {
+  color: #ffb09f;
+  border-color: #5c3833;
+  background: #382522;
+}
+
 .event-time {
   margin: 13px 0 21px;
   color: var(--text-muted);
@@ -401,32 +575,321 @@
   font-weight: 700;
 }
 
-.odds-row {
+.market-list {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  padding-top: 14px;
+  gap: 12px;
+  padding-top: 15px;
   border-top: 1px solid var(--border);
 }
 
-.odds-row > div {
+.market-group {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #303a33;
+  border-radius: 9px;
+  background: #171d19;
+}
+
+.market-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 10px;
+}
+
+.market-heading h3 {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: 11px;
+}
+
+.market-heading > span,
+.market-closed-note {
+  color: var(--text-muted);
+  font-size: 9px;
+  text-transform: capitalize;
+}
+
+.market-outcomes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 7px;
+}
+
+.market-outcome {
+  min-width: 0;
+  min-height: 38px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px;
-  border: 1px solid #303a33;
-  border-radius: 8px;
-  background: #171d19;
+  padding: 7px 9px;
+  border: 1px solid #354039;
+  border-radius: 7px;
+  color: var(--text-muted);
+  background: #111613;
+  font-size: 10px;
+  text-align: left;
 }
 
-.odds-row span {
+.market-outcome strong {
+  flex: 0 0 auto;
+  color: #b1ebc3;
+  font-size: 10px;
+}
+
+.market-outcome:hover:not(:disabled),
+.market-outcome.selected {
+  border-color: var(--accent);
+  color: var(--text-strong);
+  background: #1d2b22;
+}
+
+.market-outcome:disabled {
+  cursor: not-allowed;
+  opacity: 0.56;
+}
+
+.market-closed-note {
+  margin: 8px 0 0;
+}
+
+.bet-slip {
+  margin-top: 20px;
+  padding: 18px;
+  border: 1px solid #3a5544;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #1a251e, var(--panel));
+}
+
+.bet-slip .subsection-heading {
+  margin-bottom: 14px;
+}
+
+.bet-slip-empty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.bet-slip-selections {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.bet-slip-selections li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.bet-slip-selections li > div,
+.bet-leg-history li > div {
+  display: grid;
+  gap: 5px;
+}
+
+.bet-slip-selections strong,
+.bet-leg-history strong {
+  color: var(--text-strong);
+  font-size: 11px;
+}
+
+.bet-slip-selections span,
+.bet-leg-history li > div > span,
+.locked-odds {
   color: var(--text-muted);
   font-size: 10px;
 }
 
-.odds-row strong {
-  color: #b1ebc3;
+.remove-selection {
+  flex: 0 0 auto;
+  border: 0;
+  color: #ffb09f;
+  background: transparent;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.remove-selection:hover {
+  text-decoration: underline;
+}
+
+.bet-form {
+  display: flex;
+  flex-direction: column;
+  margin-top: 17px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.bet-form label {
+  margin: 0 0 7px;
+  color: #dce4df;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.bet-form select,
+.bet-form input {
+  width: 100%;
+  min-height: 42px;
+  margin: 0 0 14px;
+  padding: 0 11px;
+  border: 1px solid #343e38;
+  border-radius: 8px;
+  outline: none;
+  color: var(--text-strong);
+  background: #111613;
+}
+
+.bet-form select:focus,
+.bet-form input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgb(143 227 177 / 12%);
+}
+
+.payout-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 13px;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.payout-preview strong {
+  margin-left: 5px;
+  color: var(--accent);
+}
+
+.payout-preview span {
+  color: #7f8a82;
+  font-size: 10px;
+}
+
+.payout-preview .payout-limit-warning {
+  color: #ff9a92;
+}
+
+.event-closed-note {
+  margin: 16px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.bet-history {
+  margin-top: 10px;
+}
+
+.bet-leg-history {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bet-leg-history li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.locked-odds {
+  flex: 0 0 auto;
+}
+
+.bet-list {
+  display: grid;
+  gap: 10px;
+}
+
+.bet-row {
+  padding: 17px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.bet-row-main,
+.bet-row-details {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.bet-row-main h3 {
+  margin: 8px 0 4px;
+  color: var(--text-strong);
+  font-size: 14px;
+}
+
+.bet-row-main .muted {
+  margin: 0;
+  font-size: 11px;
+}
+
+.bet-placed-at {
+  color: #7f8a82;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.bet-status {
+  display: inline-flex;
+  padding: 5px 8px;
+  border: 1px solid #354039;
+  border-radius: 999px;
+  color: #c1c9c4;
+  background: #252d28;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+}
+
+.bet-status.won {
+  color: var(--accent);
+  border-color: #34463a;
+  background: #1c2921;
+}
+
+.bet-status.lost {
+  color: #ffb09f;
+  border-color: #5c3833;
+  background: #382522;
+}
+
+.bet-status.void {
+  color: #c1c9c4;
+}
+
+.bet-row-details {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px 22px;
+  margin-top: 15px;
+  padding-top: 13px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.bet-row-details strong {
+  margin-left: 4px;
+  color: var(--text-strong);
   font-size: 11px;
 }
 
@@ -510,6 +973,10 @@
   .auth-card-content {
     padding: 24px;
   }
+
+  .performance-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 480px) {
@@ -517,6 +984,10 @@
   .main-content,
   .site-footer {
     width: calc(100% - 28px);
+  }
+
+  .brand-logo {
+    width: 82px;
   }
 
   .topbar {
@@ -528,11 +999,12 @@
   }
 
   .account-email {
-    max-width: 100px;
+    max-width: 76px;
     font-size: 11px;
   }
 
   .section-heading {
+    flex-wrap: wrap;
     align-items: flex-start;
   }
 
@@ -545,15 +1017,17 @@
     padding: 16px;
   }
 
-  .odds-row {
-    gap: 5px;
+  .bet-row-main {
+    align-items: flex-start;
   }
 
-  .odds-row > div {
-    flex-direction: column;
+  .bet-slip {
+    padding: 14px;
+  }
+
+  .bet-slip-selections li,
+  .bet-leg-history li {
     align-items: flex-start;
-    gap: 5px;
-    padding: 8px;
   }
 
   .site-footer {

@@ -79,3 +79,9 @@ Use this checklist during design, implementation, and release review. Mark items
 - [ ] Verify all applicable items above in staging, including edge/proxy controls supplied by the hosting provider; record N/A decisions and evidence.
 - [ ] Confirm no real-money deposits, withdrawals, prizes, or cash-out paths exist unless separately designed, reviewed, and legally approved.
 - [ ] Re-run security checks after changes to authentication, RLS policies, views/functions, deployment configuration, or data flows.
+
+## Current simulated betting implementation
+
+The betting migrations keep direct browser writes to bets, bet legs, market outcomes, and wallets disabled. Authenticated users submit through `place_simulated_bet()`, which derives the owner from `auth.uid()`, validates each market selection and the 168-hour event window, locks the relevant catalog rows and wallet, captures authoritative odds per leg, and uses a per-user request ID to prevent duplicate submissions. Settlement runs in database triggers using saved odds and trusted market results. A voided/cancelled leg refunds the full slip stake, so realized net is zero.
+
+`20261204111500_enforce_seven_day_betting_window.sql` enforces the 168-hour limit in the original placement function; `20261205100000_add_markets_and_parlays.sql` replaces that function with multi-market validation and migrates legacy single-outcome records. Deployment, SQL migration execution, direct API access, cross-user access, duplicate requests, timing boundaries, and settlement still require verification in the user's Supabase development project. Keep the applicable checklist items above open until those checks pass.
