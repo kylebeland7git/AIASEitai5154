@@ -1037,3 +1037,458 @@
     padding: 14px 0;
   }
 }
+
+.topbar {
+  gap: 20px;
+}
+
+.main-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.navigation-link {
+  padding: 9px 10px;
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.navigation-link:hover,
+.navigation-link.active {
+  color: var(--text-strong);
+  background: #222b25;
+}
+
+.account-controls {
+  flex: 0 0 auto;
+}
+
+.hero-subheading {
+  margin: 15px 0 0;
+  color: var(--text-muted);
+  font-size: clamp(17px, 2.4vw, 23px);
+  font-weight: 500;
+  letter-spacing: -0.5px;
+}
+
+.home-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+  gap: 12px;
+  margin: 24px 0 46px;
+}
+
+.home-action-card {
+  min-height: 144px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  color: var(--text-strong);
+  background: var(--panel);
+  text-align: left;
+  transition: border-color 150ms ease, transform 150ms ease, background 150ms ease;
+}
+
+.home-action-card:hover {
+  border-color: #587362;
+  background: #202a23;
+  transform: translateY(-2px);
+}
+
+.home-action-card strong {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.home-action-card > span:last-child {
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.action-arrow {
+  align-self: flex-end;
+  color: var(--accent);
+  font-size: 14px;
+}
+
+.league-bet-selector {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0 0 16px;
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #151b17;
+}
+
+.league-bet-selector label {
+  color: #dce4df;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.league-bet-selector select,
+.league-heading-row select {
+  min-height: 37px;
+  padding: 0 10px;
+  border: 1px solid #343e38;
+  border-radius: 8px;
+  color: var(--text-strong);
+  background: #111613;
+}
+
+.league-bet-selector > span {
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.last-login-panel,
+.calendar-panel,
+.fantasy-page {
+  margin: 0 0 35px;
+  padding: 21px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--panel);
+}
+
+.last-login-panel .empty-state {
+  min-height: 150px;
+}
+
+.calendar-toolbar,
+.league-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.calendar-toolbar h2,
+.league-heading-row h3 {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: 18px;
+}
+
+.calendar-toolbar .muted,
+.league-heading-row .muted {
+  max-width: 600px;
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.calendar-month-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-strong);
+  white-space: nowrap;
+}
+
+.calendar-month-controls .button {
+  min-width: 38px;
+  padding: 0 10px;
+}
+
+.calendar-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  color: var(--text-muted);
+  background: #151b17;
+  font-size: 11px;
+}
+
+.calendar-summary strong {
+  font-size: 15px;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.calendar-weekday {
+  padding: 8px 4px;
+  color: #7f8a82;
+  font-size: 10px;
+  text-align: center;
+}
+
+.calendar-day {
+  min-width: 0;
+  min-height: 76px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px;
+  border: 1px solid #303a33;
+  border-radius: 8px;
+  color: var(--text-muted);
+  background: #151b17;
+  text-align: left;
+}
+
+.calendar-day.empty {
+  border-color: transparent;
+  background: transparent;
+}
+
+.calendar-day:not(.empty):hover,
+.calendar-day.selected {
+  border-color: var(--accent);
+}
+
+.calendar-day.positive strong {
+  color: var(--accent);
+}
+
+.calendar-day.negative strong {
+  color: #ff9a92;
+}
+
+.calendar-day.neutral strong {
+  color: #c1c9c4;
+}
+
+.calendar-day strong {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 10px;
+  text-overflow: ellipsis;
+}
+
+.calendar-selected-result {
+  margin: 14px 0 0;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.fantasy-forms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.fantasy-form {
+  display: flex;
+  flex-direction: column;
+  padding: 17px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: #151b17;
+}
+
+.fantasy-form h3,
+.league-standings-section h3 {
+  margin: 0 0 14px;
+  color: var(--text-strong);
+  font-size: 14px;
+}
+
+.fantasy-form > .muted {
+  margin: -5px 0 16px;
+  font-size: 11px;
+}
+
+.fantasy-form label {
+  margin: 0 0 7px;
+  color: #dce4df;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.fantasy-form input,
+.fantasy-form select {
+  width: 100%;
+  min-height: 40px;
+  margin: 0 0 13px;
+  padding: 0 10px;
+  border: 1px solid #343e38;
+  border-radius: 8px;
+  outline: none;
+  color: var(--text-strong);
+  background: #111613;
+}
+
+.fantasy-form input:focus,
+.fantasy-form select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgb(143 227 177 / 12%);
+}
+
+.fantasy-form .button {
+  margin-top: 5px;
+}
+
+.league-standings-section {
+  margin-top: 25px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.league-heading-row {
+  margin-bottom: 15px;
+}
+
+.league-invite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 13px;
+  padding: 13px;
+  border: 1px solid #3a5544;
+  border-radius: 10px;
+  background: #1a251e;
+}
+
+.league-invite > div {
+  display: grid;
+  gap: 5px;
+}
+
+.league-invite strong {
+  color: var(--text-strong);
+  font-size: 12px;
+}
+
+.league-invite span {
+  color: var(--text-muted);
+  font-size: 10px;
+  text-transform: capitalize;
+}
+
+.league-invite code {
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+
+.standings-list {
+  display: grid;
+  gap: 8px;
+}
+
+.standing-row {
+  display: grid;
+  grid-template-columns: 45px minmax(100px, 1fr) minmax(80px, auto) minmax(130px, auto);
+  align-items: center;
+  gap: 12px;
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #151b17;
+}
+
+.standing-rank {
+  color: var(--accent);
+}
+
+.standing-row > span {
+  color: var(--text-strong);
+  font-size: 11px;
+}
+
+.standing-row > strong:not(.standing-rank) {
+  font-size: 12px;
+  text-align: right;
+}
+
+.standing-row small {
+  color: var(--text-muted);
+  font-size: 10px;
+  text-align: right;
+}
+
+@media (max-width: 760px) {
+  .topbar {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding: 10px 0;
+  }
+
+  .main-navigation {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: flex-start;
+    overflow-x: auto;
+  }
+
+  .navigation-link {
+    padding: 8px;
+  }
+
+  .fantasy-forms {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .main-navigation {
+    gap: 1px;
+  }
+
+  .navigation-link {
+    font-size: 10px;
+  }
+
+  .last-login-panel,
+  .calendar-panel,
+  .fantasy-page {
+    padding: 14px;
+  }
+
+  .calendar-toolbar,
+  .league-heading-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .calendar-month-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .calendar-day {
+    min-height: 58px;
+    padding: 6px;
+  }
+
+  .calendar-day strong {
+    font-size: 8px;
+  }
+
+  .standing-row {
+    grid-template-columns: 32px 1fr auto;
+  }
+
+  .standing-row small {
+    grid-column: 2 / -1;
+    text-align: left;
+  }
+}

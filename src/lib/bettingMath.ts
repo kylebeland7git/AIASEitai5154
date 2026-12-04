@@ -21,6 +21,13 @@ export type PerformanceSummary = BettingTotals & {
   recentReturnBarWidth: number
 }
 
+export type SettledBetForCalendar = {
+  status: BetStatus
+  stake: number
+  payout: number | null
+  settledAt: string | null
+}
+
 export const BETTING_WINDOW_MILLISECONDS = 168 * 60 * 60 * 1000
 export const MAX_SIMULATED_PAYOUT = 9999999999.99
 
@@ -83,4 +90,17 @@ export function calculateParlayPayout(stake: number, odds: number[]) {
 export function calculateBetNet(status: BetStatus, stake: number, payout: number | null) {
   if (status === 'pending' || payout === null) return null
   return status === 'void' ? 0 : payout - stake
+}
+
+export function calculateDailyNet(bets: SettledBetForCalendar[]) {
+  return bets.reduce<Record<string, number>>((dailyNet, bet) => {
+    const net = calculateBetNet(bet.status, bet.stake, bet.payout)
+    if (net === null || bet.settledAt === null) return dailyNet
+
+    const settledDate = new Date(bet.settledAt)
+    if (!Number.isFinite(settledDate.getTime())) return dailyNet
+    const dateKey = settledDate.toISOString().slice(0, 10)
+    dailyNet[dateKey] = (dailyNet[dateKey] ?? 0) + net
+    return dailyNet
+  }, {})
 }

@@ -318,7 +318,15 @@ npm run build
 npm run lint
 ```
 
-Daily Shuffle, previous-session results, monthly calendar, and fantasy leagues remain planned work.
+## Practice dashboard features
+
+The signed-in home page shows all-time and rolling seven-day performance, a simulated balance, active-bet count, and shortcuts to separate feature pages. The bet catalog and daily shuffle use only supplied events and priced markets; the shuffle changes its stable ordering each local day and never fabricates picks or odds. All bets are placed through the existing Supabase RPCs, and event, market, and bet updates continue to refresh through Supabase Realtime.
+
+The last-login page compares settled results since the previous visit on a different local calendar day. Its visit marker is private to the signed-in user and stored in that browser's local storage. The calendar groups settled net by UTC settlement date; pending slips are excluded and voids contribute zero.
+
+Fantasy leagues are created and joined with a shareable invite code. The creator selects a sport/competition, a daily bet limit (1–50), and an all-time, full-season, calendar-month, or rolling-30-day standings period. Only league-tagged practice bets count toward standings. The database checks membership, sport/competition, and daily limits when associating a bet with a league.
+
+Apply `supabase/migrations/20261206100000_add_fantasy_leagues.sql` after the market/parlay migration to enable fantasy leagues. Creating a league requires at least one signed-in member; other players join by entering its invite code.
 
 
 
