@@ -308,12 +308,27 @@ To add actual scheduled events, provide the sport/league, participants, start ti
 
 The supplied December 4–13 schedule is in `supabase/fixtures_20261204_20261213.sql`. It includes 126 named matchups with Eastern timestamps, skips the two MLS fixtures whose teams are TBD, and follows the listed rows where the stated NFL and Premier League totals disagree. Run it only after the market/parlay migration. It inserts events only; odds, markets, and user bets must be added separately.
 
+### Importing odds from The Odds API (local development)
+
+The local importer requests US-region moneyline, spread, and total markets for the NFL, NHL, Premier League, MLS, and MMA/UFC sport keys. It matches feed events to existing scheduled fixture rows by league, teams, and kickoff time; unmatched or ambiguous events are skipped rather than inserted. It selects the best decimal price for each outcome among returned US bookmakers, without comparing different spread or total points. Player props are not imported.
+
+Create `.env.odds.local` from `.env.odds.local.example` and set `THE_ODDS_API_KEY`, `SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY`. Use the URL and service-role key for the database you intend to update; for a local Supabase instance, these are available from `supabase status -o env`. This file is git-ignored. The service-role key is privileged: keep it in this local file, never add a `VITE_` prefix, and never commit or share it.
+
+After the market/parlay migration and fixture rows are present in that database, run:
+
+```powershell
+npm run odds:import
+```
+
+The importer writes only event-market and market-outcome rows using the service role. It does not create events, write bets or simulated balances, or settle results. It makes one odds request per configured sport; The Odds API charges quota per requested market and region, so check the provider's quota headers printed by the importer. Run it again to refresh prices. Feed availability depends on the provider's schedule, bookmaker coverage, and subscription.
+
 To settle a result, set each selected `market_outcomes.result` to `won`, `lost`, or `void` using trusted database access, then mark the event `completed`. To cancel an event, set its status to `cancelled`; every pending slip containing a leg from that event receives a full stake refund and zero net.
 
 Focused checks for this slice:
 
 ```powershell
 node --experimental-strip-types --test tests/bettingMath.test.ts
+node --experimental-strip-types --test tests/oddsFeed.test.ts
 npm run build
 npm run lint
 ```
