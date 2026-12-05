@@ -314,7 +314,7 @@ The local importer requests US-region moneyline, spread, and total markets for t
 
 Create `.env.odds.local` from `.env.odds.local.example` and set `THE_ODDS_API_KEY`, `SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY`. Use the URL and service-role key for the database you intend to update; for a local Supabase instance, these are available from `supabase status -o env`. This file is git-ignored. The service-role key is privileged: keep it in this local file, never add a `VITE_` prefix, and never commit or share it.
 
-After the market/parlay migration and fixture rows are present in that database, run:
+After the market/parlay and `supabase/migrations/20261207100000_allow_odds_import_service_role.sql` migrations and fixture rows are present in that database, run:
 
 ```powershell
 npm run odds:import
