@@ -304,25 +304,31 @@ Business rules:
 
 To try this flow in a development project, apply migrations in order: the existing event/bet migration, `supabase/migrations/20261204103000_add_simulated_betting_workflow.sql`, `supabase/migrations/20261204111500_enforce_seven_day_betting_window.sql`, then `supabase/migrations/20261205100000_add_markets_and_parlays.sql`. Optionally run `supabase/seed.sql` in that development database to add synthetic sample events and moneyline markets. Do not run sample data in production.
 
-To add actual scheduled events, provide the sport/league, participants, start timestamp with its time zone, and each available market line and outcome odds. Insert the event into `public.events`, create each line in `public.event_markets`, then insert its priced outcomes in `public.market_outcomes`. The app displays all scheduled catalog events and available market outcomes; it does not invent fixtures or require an artificial minimum count. The event may be inserted earlier and becomes bettable automatically when it enters the 168-hour window. Spread lines belong on each outcome; totals and player-prop lines belong on their market.
+To add actual scheduled events, provide the sport/league, participants, start timestamp with its time zone, and each available market line and outcome odds. Insert the event into `public.events`, create each line in `public.event_markets`, then insert its priced outcomes in `public.market_outcomes`. The app displays supplied events from the current local day onward and every available market outcome; it does not invent fixtures or require an artificial minimum count. The event may be inserted earlier and becomes bettable automatically when it enters the 168-hour window. Spread lines belong on each outcome; totals and player-prop lines belong on their market.
 
 The supplied December 4–13 schedule is in `supabase/fixtures_20261204_20261213.sql`. It includes 126 named matchups with Eastern timestamps, skips the two MLS fixtures whose teams are TBD, and follows the listed rows where the stated NFL and Premier League totals disagree. Run it only after the market/parlay migration. It inserts events only; odds, markets, and user bets must be added separately.
 
-### Importing odds from The Odds API (local development)
+### Importing events and odds from The Odds API (local development)
 
-The local importer requests US-region moneyline, spread, and total markets for the NFL, NHL, Premier League, MLS, and MMA/UFC sport keys. It matches feed events to existing scheduled fixture rows by league, teams, and kickoff time; unmatched or ambiguous events are skipped rather than inserted. It selects the best decimal price for each outcome among returned US bookmakers, without comparing different spread or total points. Player props are not imported.
+The local importer requests real US-region moneyline, spread, and total markets for the NFL, NHL, Premier League, MLS, and MMA/UFC sport keys. It matches feed events to existing scheduled fixtures by league, teams, and kickoff time, and creates a fixture only when no matching scheduled team pair exists. An ambiguous timing match is skipped rather than creating a duplicate. New fixtures are created only when the feed provides complete two-way moneyline odds; imported fixture IDs are stored for idempotent refreshes. The importer selects the best decimal price for each outcome among returned US bookmakers, without comparing different spread or total points. Player props are not imported.
 
 Create `.env.odds.local` from `.env.odds.local.example` and set `THE_ODDS_API_KEY`, `SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY`. Use the URL and service-role key for the database you intend to update; for a local Supabase instance, these are available from `supabase status -o env`. This file is git-ignored. The service-role key is privileged: keep it in this local file, never add a `VITE_` prefix, and never commit or share it.
 
-After the market/parlay and `supabase/migrations/20261207100000_allow_odds_import_service_role.sql` migrations and fixture rows are present in that database, run:
+After the market/parlay, `supabase/migrations/20261207100000_allow_odds_import_service_role.sql`, and `supabase/migrations/20261208120000_add_odds_api_event_ids.sql` migrations are present in that database, run:
 
 ```powershell
 npm run odds:import
 ```
 
-The importer writes only event-market and market-outcome rows using the service role. It does not create events, write bets or simulated balances, or settle results. It makes one odds request per configured sport; The Odds API charges quota per requested market and region, so check the provider's quota headers printed by the importer. Run it again to refresh prices. Feed availability depends on the provider's schedule, bookmaker coverage, and subscription.
+The importer writes event, event-market, and market-outcome rows using the service role. It never writes bets or simulated balances, settles results, or runs as part of a Vercel build. It makes one odds request per configured sport; The Odds API charges quota per requested market and region, so check the provider's quota headers printed by the importer. Run it again to refresh prices. Feed availability depends on the provider's schedule, bookmaker coverage, and subscription.
 
-To settle a result, set each selected `market_outcomes.result` to `won`, `lost`, or `void` using trusted database access, then mark the event `completed`. To cancel an event, set its status to `cancelled`; every pending slip containing a leg from that event receives a full stake refund and zero net.
+The trusted score importer uses The Odds API's completed-score endpoint for NFL and NHL only, matches scores to stored fixtures, resolves moneyline, spread, and total outcomes, and marks matched events completed. Run it daily to stay within the provider's recent-score window:
+
+```powershell
+npm run scores:import
+```
+
+Scores for the configured soccer and MMA feeds are not enabled because their coverage has not been verified. Those events require trusted manual result entry until a supported score source is configured. Player props also require a player-stat results feed before they can be safely offered and settled. Keep all provider keys out of browser environment variables and source control. To cancel an event, set its status to `cancelled`; every pending slip containing a leg from that event receives a full stake refund and zero net.
 
 Focused checks for this slice:
 
@@ -336,13 +342,13 @@ npm run lint
 
 ## Practice dashboard features
 
-The signed-in home page shows all-time and rolling seven-day performance, a simulated balance, active-bet count, and shortcuts to separate feature pages. The bet catalog and daily shuffle use only supplied events and priced markets; the shuffle changes its stable ordering each local day and never fabricates picks or odds. All bets are placed through the existing Supabase RPCs, and event, market, and bet updates continue to refresh through Supabase Realtime.
+The signed-in home page highlights personal progress and fantasy leagues, with direct access to the calendar and last-login results. The personal-progress page contains performance, personal betting, calendar, and last-login tools. Each fantasy league has its own entry into the betting catalog and uses its separate league wallet. The catalog and daily shuffle use only supplied events and priced markets; the catalog is ordered by event start date and the shuffle changes its stable ordering each local day. Neither fabricates picks or odds. All bets are placed through the existing Supabase RPCs, and event, market, and bet updates continue to refresh through Supabase Realtime.
 
 The last-login page compares settled results since the previous visit on a different local calendar day. Its visit marker is private to the signed-in user and stored in that browser's local storage. The calendar groups settled net by UTC settlement date; pending slips are excluded and voids contribute zero.
 
-Fantasy leagues are created and joined with a shareable invite code. The creator selects a sport/competition, a daily bet limit (1–50), and an all-time, full-season, calendar-month, or rolling-30-day standings period. Only league-tagged practice bets count toward standings. Personal bets use the personal wallet; each user has a separate persistent $1,000 starting wallet for each league. The database checks membership, sport/competition, daily limits, and the selected wallet when placing a league bet.
+Fantasy leagues are created and joined with a shareable invite code. Each league supports at most 10 members (including its creator), and each user may belong to at most 2 leagues across created and joined leagues. The creator selects a sport/competition, a daily bet limit (1–50), and an all-time, full-season, calendar-month, or rolling-30-day standings period. Only league-tagged practice bets count toward standings. Personal bets use the personal wallet; each user has a separate persistent $1,000 starting wallet for each league. The database checks membership, league capacity, sport/competition, daily limits, and the selected wallet when placing a league bet.
 
-Apply `supabase/migrations/20261206100000_add_fantasy_leagues.sql` after the market/parlay migration, then `supabase/migrations/20261208100000_add_fantasy_league_wallets.sql` to add isolated fantasy wallets. Creating a league requires at least one signed-in member; other players join by entering its invite code. The wallet migration has been applied to the currently connected hosted Supabase project using the SQL Editor. Its behavior still needs end-to-end testing with non-production accounts before public launch.
+Apply `supabase/migrations/20261206100000_add_fantasy_leagues.sql` after the market/parlay migration, then `supabase/migrations/20261208100000_add_fantasy_league_wallets.sql` to add isolated fantasy wallets, and `supabase/migrations/20261208110000_enforce_fantasy_league_limits.sql` to enforce league caps. Creating a league requires at least one signed-in member; other players join by entering its invite code. The wallet migration has been applied to the currently connected hosted Supabase project using the SQL Editor; the league-limit migration still needs to be applied. These behaviors need end-to-end testing with non-production accounts before public launch.
 
 That project has no `supabase_migrations.schema_migrations` history table; reconcile migration history before using `supabase db push`.
 

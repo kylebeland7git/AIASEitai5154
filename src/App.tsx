@@ -334,7 +334,9 @@ function App() {
   const [betError, setBetError] = useState('')
   const [betMessage, setBetMessage] = useState('')
   const [leagues, setLeagues] = useState<FantasyLeague[]>([])
-  const [selectedLeagueId, setSelectedLeagueId] = useState('')
+  const [selectedLeagueId, setSelectedLeagueId] = useState(
+    () => new URLSearchParams(window.location.search).get('league') ?? '',
+  )
   const [selectedSport, setSelectedSport] = useState('all')
   const [fantasyWallet, setFantasyWallet] = useState<FantasyWalletBalance | null>(null)
   const [leagueStandings, setLeagueStandings] = useState<FantasyStanding[]>([])
@@ -412,10 +414,13 @@ function App() {
     )
     : []
 
-  function navigateTo(page: AppPage) {
-    window.history.pushState({}, '', pagePaths[page])
+  function navigateTo(page: AppPage, bettingLeagueId?: string) {
+    const url = page === 'bet' && bettingLeagueId
+      ? `${pagePaths.bet}?league=${encodeURIComponent(bettingLeagueId)}`
+      : pagePaths[page]
+    window.history.pushState({}, '', url)
     if (page === 'bet' || page === 'shuffle') {
-      setSelectedLeagueId('')
+      setSelectedLeagueId(page === 'bet' ? bettingLeagueId ?? '' : '')
       setSelectedOutcomeByMarket({})
       setStakeInput('')
     }
@@ -537,9 +542,7 @@ function App() {
       setLeagueError('')
       setLeagues(leaguesWithCounts)
       setSelectedLeagueId((current) =>
-        leaguesWithCounts.some((league) => league.id === current)
-          ? current
-          : leaguesWithCounts[0]?.id ?? '',
+        leaguesWithCounts.some((league) => league.id === current) ? current : '',
       )
     } catch (error: unknown) {
       setLeagueError(getErrorMessage(error))
@@ -607,7 +610,9 @@ function App() {
     const handlePopState = () => {
       const page = getPageFromPath(window.location.pathname)
       if (page === 'bet' || page === 'shuffle') {
-        setSelectedLeagueId('')
+        setSelectedLeagueId(
+          page === 'bet' ? new URLSearchParams(window.location.search).get('league') ?? '' : '',
+        )
         setSelectedOutcomeByMarket({})
         setStakeInput('')
       }
@@ -1052,6 +1057,8 @@ function App() {
             {([
               ['home', 'Home'],
               ['progress', 'Personal progress'],
+              ['calendar', 'Calendar'],
+              ['results', 'Last login'],
               ['league', 'Fantasy league'],
             ] as const).map(([page, label]) => (
               <a
@@ -1369,7 +1376,7 @@ function App() {
                       <p className="muted">
                         {activePage === 'shuffle'
                           ? 'Daily rotation of real catalog markets inside the seven-day betting window.'
-                          : 'Today and upcoming events, sorted by sport. Expand a market to see its available lines.'}
+                          : 'Today and upcoming events, ordered by start date. Expand a market to see its available lines.'}
                       </p>
                     </div>
                   </div>
@@ -1386,14 +1393,22 @@ function App() {
                           <option value="all">All sports</option>
                           {sportOptions.map((sport) => <option key={sport} value={sport}>{sport}</option>)}
                         </select>
-                        <span>Sorted by sport and start time · Previous-day events are hidden</span>
+                        <span>Ordered by start date · Previous-day events are hidden</span>
                       </div>
                       <div className="league-bet-selector">
                         <label htmlFor="bet-league">Betting balance</label>
                         <select
                           id="bet-league"
                           onChange={(event) => {
-                            setSelectedLeagueId(event.target.value)
+                            const leagueId = event.target.value
+                            setSelectedLeagueId(leagueId)
+                            window.history.replaceState(
+                              {},
+                              '',
+                              leagueId
+                                ? `${pagePaths.bet}?league=${encodeURIComponent(leagueId)}`
+                                : pagePaths.bet,
+                            )
                             setSelectedOutcomeByMarket({})
                             setBetError('')
                           }}
@@ -1406,7 +1421,7 @@ function App() {
                         </select>
                         <span>
                           {selectedLeagueId
-                            ? `${selectedLeague ? `${selectedLeague.max_bets_per_day} bets per day · ` : ''}Fantasy balance: ${
+                            ? `${selectedLeague ? `${selectedLeague.name} · ${selectedLeague.max_bets_per_day} bets per day · ` : ''}Fantasy balance: ${
                               availableBalance === null ? 'Loading…' : formatCurrency(availableBalance)
                             }`
                             : `Personal balance: ${formatCurrency(currentDashboard.summary.balance)}`}
@@ -1862,6 +1877,39 @@ function App() {
                         <button className="button button-primary" disabled={!canJoinOrCreateLeague} type="submit">Join league</button>
                       </form>
                     </div>
+
+                    {leagues.length > 0 && (
+                      <section className="league-betting-areas" aria-labelledby="league-betting-heading">
+                        <div className="subsection-heading">
+                          <div>
+                            <h3 id="league-betting-heading">Separate league betting areas</h3>
+                            <p className="muted">Choose a league to open its own betting context and fantasy wallet.</p>
+                          </div>
+                        </div>
+                        <div className="league-betting-grid">
+                          {leagues.map((league) => (
+                            <article className="league-betting-card" key={league.id}>
+                              <div>
+                                <span className="feature-kicker">FANTASY LEAGUE</span>
+                                <h4>{league.name}</h4>
+                                <p>
+                                  {league.sport === 'all' ? 'All sports' : league.sport}
+                                  {league.league === 'all' ? '' : ` · ${league.league}`}
+                                </p>
+                                <small>{league.member_count} / 10 members · Separate league balance</small>
+                              </div>
+                              <button
+                                className="button button-primary"
+                                onClick={() => navigateTo('bet', league.id)}
+                                type="button"
+                              >
+                                Place bets in {league.name}
+                              </button>
+                            </article>
+                          ))}
+                        </div>
+                      </section>
+                    )}
 
                     {leagues.length > 0 && (
                       <section className="league-standings-section" aria-labelledby="standings-heading">

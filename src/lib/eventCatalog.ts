@@ -19,7 +19,7 @@ export function getCurrentAndUpcomingEvents<T extends CatalogEvent>(
       return Number.isFinite(startsAt) && startsAt >= startOfToday
     })
     .sort((first, second) =>
-      first.sport.localeCompare(second.sport, undefined, { sensitivity: 'base' })
-      || Date.parse(first.starts_at) - Date.parse(second.starts_at),
+      Date.parse(first.starts_at) - Date.parse(second.starts_at)
+      || first.sport.localeCompare(second.sport, undefined, { sensitivity: 'base' }),
     )
 }

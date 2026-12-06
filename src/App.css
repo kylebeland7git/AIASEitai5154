@@ -1730,3 +1730,114 @@
     line-height: 1.4;
   }
 }
+
+.auth-form input,
+.fantasy-form input,
+.fantasy-form select,
+.bet-form input,
+.league-bet-selector select,
+.league-heading-row select,
+.catalog-toolbar select {
+  border-color: #3a4b40;
+  background-color: #111613;
+  font-size: 12px;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.auth-form input:hover,
+.fantasy-form input:hover,
+.fantasy-form select:hover,
+.bet-form input:hover,
+.league-bet-selector select:hover,
+.league-heading-row select:hover,
+.catalog-toolbar select:hover {
+  border-color: #536b5a;
+}
+
+.auth-form input:focus-visible,
+.fantasy-form input:focus-visible,
+.fantasy-form select:focus-visible,
+.bet-form input:focus-visible,
+.league-bet-selector select:focus-visible,
+.league-heading-row select:focus-visible,
+.catalog-toolbar select:focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid rgb(143 227 177 / 24%);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 3px rgb(143 227 177 / 10%);
+}
+
+.auth-form input::placeholder,
+.fantasy-form input::placeholder,
+.bet-form input::placeholder {
+  color: #78847b;
+  opacity: 1;
+}
+
+.fantasy-form:focus-within {
+  border-color: #48604f;
+}
+
+.league-betting-areas {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.league-betting-areas .subsection-heading {
+  margin-bottom: 14px;
+}
+
+.league-betting-areas .subsection-heading h3 {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: 16px;
+}
+
+.league-betting-areas .subsection-heading .muted {
+  margin: 7px 0 0;
+  font-size: 11px;
+}
+
+.league-betting-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+}
+
+.league-betting-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 17px;
+  border: 1px solid #35483a;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #1a251e, #151b17 78%);
+}
+
+.league-betting-card h4 {
+  margin: 8px 0 5px;
+  color: var(--text-strong);
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.league-betting-card p,
+.league-betting-card small {
+  display: block;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.league-betting-card small {
+  margin-top: 8px;
+}
+
+.league-betting-card .button {
+  min-height: 42px;
+  white-space: normal;
+}

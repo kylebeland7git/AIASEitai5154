@@ -9,6 +9,8 @@ import {
   type ScheduledEventForOdds,
 } from '../src/lib/oddsFeed.ts'
 
+const POSSIBLE_DUPLICATE_TIME_GAP = 24 * 60 * 60 * 1000
+
 type EventMarketRow = {
   id: string
   market_type: string
@@ -70,10 +72,94 @@ async function fetchSportOdds(sportKey: string) {
 async function getScheduledEvents() {
   const { data, error } = await supabase
     .from('events')
-    .select('id, sport, league, home_team, away_team, starts_at, status')
+    .select('id, odds_api_event_id, sport, league, home_team, away_team, starts_at, status')
     .eq('status', 'scheduled')
   if (error) throw new Error(`Could not load scheduled events: ${error.message}`)
   return (data ?? []) as ScheduledEventForOdds[]
+}
+
+function normalizeTeam(value: string) {
+  return value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
+}
+
+function hasScheduledTeamMatch(feedEvent: OddsApiEvent, events: ScheduledEventForOdds[]) {
+  const sport = ODDS_API_SPORTS.find(({ key }) => key === feedEvent.sport_key)
+  if (!sport) return false
+  const feedStart = Date.parse(feedEvent.commence_time)
+  if (!Number.isFinite(feedStart)) return false
+
+  return events.some((event) => {
+    const eventStart = Date.parse(event.starts_at)
+    return event.status === 'scheduled'
+      && event.sport === sport.sport
+      && (event.league === sport.league
+        || (sport.key === 'mma_mixed_martial_arts' && event.league?.toLowerCase().startsWith('ufc')))
+      && normalizeTeam(event.home_team) === normalizeTeam(feedEvent.home_team)
+      && normalizeTeam(event.away_team) === normalizeTeam(feedEvent.away_team)
+      && Number.isFinite(eventStart)
+      && Math.abs(eventStart - feedStart) <= POSSIBLE_DUPLICATE_TIME_GAP
+  })
+}
+
+async function createProviderEvent(
+  feedEvent: OddsApiEvent,
+  markets: ImportedMarket[],
+): Promise<ScheduledEventForOdds | null> {
+  const sport = ODDS_API_SPORTS.find(({ key }) => key === feedEvent.sport_key)
+  const moneyline = markets.find((market) => market.market_type === 'moneyline')
+  const homeOdds = moneyline?.outcomes.find((outcome) => outcome.outcome_key === 'home')?.odds
+  const awayOdds = moneyline?.outcomes.find((outcome) => outcome.outcome_key === 'away')?.odds
+  if (!sport || homeOdds === undefined || awayOdds === undefined) return null
+
+  const { data, error } = await supabase
+    .from('events')
+    .upsert({
+      odds_api_event_id: feedEvent.id,
+      sport: sport.sport,
+      league: sport.league,
+      home_team: feedEvent.home_team,
+      away_team: feedEvent.away_team,
+      starts_at: feedEvent.commence_time,
+      status: 'scheduled',
+      home_odds: homeOdds,
+      draw_odds: moneyline?.outcomes.find((outcome) => outcome.outcome_key === 'draw')?.odds ?? null,
+      away_odds: awayOdds,
+    }, { onConflict: 'odds_api_event_id', ignoreDuplicates: true })
+    .select('id, odds_api_event_id, sport, league, home_team, away_team, starts_at, status')
+    .maybeSingle()
+  if (error) {
+    throw new Error(`Could not import scheduled event ${feedEvent.id}: ${error.message}`)
+  }
+  if (data) return data as ScheduledEventForOdds
+
+  const { data: existing, error: existingError } = await supabase
+    .from('events')
+    .select('id, odds_api_event_id, sport, league, home_team, away_team, starts_at, status')
+    .eq('odds_api_event_id', feedEvent.id)
+    .eq('status', 'scheduled')
+    .maybeSingle()
+  if (existingError) {
+    throw new Error(`Could not check imported event ${feedEvent.id}: ${existingError.message}`)
+  }
+  return existing as ScheduledEventForOdds | null
+}
+
+async function associateProviderEvent(
+  event: ScheduledEventForOdds,
+  feedEvent: OddsApiEvent,
+) {
+  if (event.odds_api_event_id === feedEvent.id) return
+  if (event.odds_api_event_id) {
+    throw new Error(`Event ${event.id} is already linked to a different provider event.`)
+  }
+  const { error } = await supabase
+    .from('events')
+    .update({ odds_api_event_id: feedEvent.id })
+    .eq('id', event.id)
+    .is('odds_api_event_id', null)
+  if (error) {
+    throw new Error(`Could not link event ${event.id} to provider event ${feedEvent.id}: ${error.message}`)
+  }
 }
 
 function isSameLine(existing: EventMarketRow, offer: ImportedMarket) {
@@ -188,24 +274,36 @@ async function importEventMarkets(eventId: string, feedEvent: OddsApiEvent) {
 async function main() {
   const scheduledEvents = await getScheduledEvents()
   let matched = 0
+  let createdEvents = 0
   let importedMarkets = 0
   const unmatched: string[] = []
 
   for (const sport of ODDS_API_SPORTS) {
     const feedEvents = await fetchSportOdds(sport.key)
     for (const feedEvent of feedEvents) {
-      const event = matchOddsEventToScheduled(feedEvent, scheduledEvents)
+      let event = scheduledEvents.find((item) => item.odds_api_event_id === feedEvent.id)
+        ?? matchOddsEventToScheduled(feedEvent, scheduledEvents)
       if (!event) {
-        unmatched.push(`${feedEvent.sport_key}: ${feedEvent.away_team} at ${feedEvent.home_team}`)
-        continue
+        if (hasScheduledTeamMatch(feedEvent, scheduledEvents)) {
+          unmatched.push(`${feedEvent.sport_key}: ${feedEvent.away_team} at ${feedEvent.home_team} (fixture timing is ambiguous)`)
+          continue
+        }
+        event = await createProviderEvent(feedEvent, buildImportedMarkets(feedEvent))
+        if (!event) {
+          unmatched.push(`${feedEvent.sport_key}: ${feedEvent.away_team} at ${feedEvent.home_team} (no complete moneyline to create a fixture)`)
+          continue
+        }
+        scheduledEvents.push(event)
+        createdEvents += 1
       }
 
+      await associateProviderEvent(event, feedEvent)
       matched += 1
       importedMarkets += await importEventMarkets(event.id, feedEvent)
     }
   }
 
-  console.log(`Matched ${matched} provider events; imported or refreshed ${importedMarkets} markets.`)
+  console.log(`Matched ${matched} provider events, created ${createdEvents} fixtures, and imported or refreshed ${importedMarkets} markets.`)
   if (unmatched.length > 0) {
     console.log(`Skipped ${unmatched.length} provider events with no unique scheduled fixture match.`)
   }

@@ -22,8 +22,22 @@ export type OddsApiEvent = {
   }>
 }
 
+export type OddsApiEventReference = {
+  id: string
+  sport_key: string
+  commence_time: string
+  home_team: string
+  away_team: string
+}
+
+export type OddsApiScoreEvent = OddsApiEventReference & {
+  completed: boolean
+  scores: Array<{ name: string; score: string }> | null
+}
+
 export type ScheduledEventForOdds = {
   id: string
+  odds_api_event_id?: string | null
   sport: string
   league: string | null
   home_team: string
@@ -46,12 +60,34 @@ export type ImportedMarket = {
   outcomes: ImportedOutcome[]
 }
 
+export type ScoreMarket = {
+  market_type: string
+  line_value: number | string | null
+  market_outcomes: Array<{
+    id: string
+    outcome_key: string
+    line_value: number | string | null
+    result: string
+  }>
+}
+
+export type ResolvedScoreOutcome = {
+  id: string
+  result: 'won' | 'lost' | 'void'
+}
+
+export type CompletedGameScore = {
+  homeScore: number
+  awayScore: number
+  result: 'home' | 'draw' | 'away'
+}
+
 export const ODDS_API_SPORTS = [
-  { key: 'americanfootball_nfl', sport: 'Football', league: 'NFL' },
-  { key: 'icehockey_nhl', sport: 'Hockey', league: 'NHL' },
-  { key: 'soccer_epl', sport: 'Soccer', league: 'Premier League' },
-  { key: 'soccer_usa_mls', sport: 'Soccer', league: 'MLS Cup Playoffs' },
-  { key: 'mma_mixed_martial_arts', sport: 'UFC', league: 'UFC' },
+  { key: 'americanfootball_nfl', sport: 'Football', league: 'NFL', scoresSupported: true },
+  { key: 'icehockey_nhl', sport: 'Hockey', league: 'NHL', scoresSupported: true },
+  { key: 'soccer_epl', sport: 'Soccer', league: 'Premier League', scoresSupported: false },
+  { key: 'soccer_usa_mls', sport: 'Soccer', league: 'MLS Cup Playoffs', scoresSupported: false },
+  { key: 'mma_mixed_martial_arts', sport: 'UFC', league: 'UFC', scoresSupported: false },
 ] as const
 
 const MATCH_TIME_TOLERANCE_MILLISECONDS = 5 * 60 * 1000
@@ -84,6 +120,21 @@ export function matchOddsEventToScheduled(
   oddsEvent: OddsApiEvent,
   events: ScheduledEventForOdds[],
 ) {
+  return matchProviderEventToRows(oddsEvent, events, ['scheduled'])
+}
+
+export function matchOddsEventToExisting(
+  oddsEvent: OddsApiEventReference,
+  events: ScheduledEventForOdds[],
+) {
+  return matchProviderEventToRows(oddsEvent, events, ['scheduled', 'live'])
+}
+
+function matchProviderEventToRows(
+  oddsEvent: OddsApiEventReference,
+  events: ScheduledEventForOdds[],
+  allowedStatuses: string[],
+) {
   const sport = ODDS_API_SPORTS.find(({ key }) => key === oddsEvent.sport_key)
   if (!sport) return null
 
@@ -94,7 +145,7 @@ export function matchOddsEventToScheduled(
   const awayTeam = normalizeName(oddsEvent.away_team)
   const matches = events.filter((event) => {
     const eventTime = Date.parse(event.starts_at)
-    return event.status === 'scheduled'
+    return allowedStatuses.includes(event.status)
       && matchesLeague(event, sport)
       && normalizeName(event.home_team) === homeTeam
       && normalizeName(event.away_team) === awayTeam
@@ -103,6 +154,102 @@ export function matchOddsEventToScheduled(
   })
 
   return matches.length === 1 ? matches[0] : null
+}
+
+function getNumericScore(value: string) {
+  if (value.trim() === '') return null
+  const score = Number(value)
+  return Number.isFinite(score) && score >= 0 ? score : null
+}
+
+function getLineValue(value: number | string | null) {
+  if (value === null) return null
+  const line = Number(value)
+  return Number.isFinite(line) ? line : null
+}
+
+export function getCompletedGameScore(
+  scoreEvent: OddsApiScoreEvent,
+): CompletedGameScore | null {
+  if (!scoreEvent.completed || !scoreEvent.scores) return null
+
+  const homeScores = scoreEvent.scores.filter(
+    (score) => normalizeName(score.name) === normalizeName(scoreEvent.home_team),
+  )
+  const awayScores = scoreEvent.scores.filter(
+    (score) => normalizeName(score.name) === normalizeName(scoreEvent.away_team),
+  )
+  if (homeScores.length !== 1 || awayScores.length !== 1) return null
+
+  const homeScore = getNumericScore(homeScores[0].score)
+  const awayScore = getNumericScore(awayScores[0].score)
+  if (homeScore === null || awayScore === null) return null
+
+  return {
+    homeScore,
+    awayScore,
+    result: homeScore === awayScore ? 'draw' : homeScore > awayScore ? 'home' : 'away',
+  }
+}
+
+export function resolveGameScoreOutcomes(
+  scoreEvent: OddsApiScoreEvent,
+  markets: ScoreMarket[],
+): ResolvedScoreOutcome[] {
+  const score = getCompletedGameScore(scoreEvent)
+  if (!score) return []
+
+  const { homeScore, awayScore, result: winner } = score
+  const totalScore = homeScore + awayScore
+  const resolved: ResolvedScoreOutcome[] = []
+
+  for (const market of markets) {
+    for (const outcome of market.market_outcomes) {
+      if (outcome.result !== 'pending') continue
+
+      if (market.market_type === 'moneyline') {
+        if (!['home', 'away', 'draw'].includes(outcome.outcome_key)) continue
+        const hasDrawSelection = market.market_outcomes.some((item) => item.outcome_key === 'draw')
+        resolved.push({
+          id: outcome.id,
+          result: winner === 'draw' && !hasDrawSelection
+            ? 'void'
+            : outcome.outcome_key === winner ? 'won' : 'lost',
+        })
+        continue
+      }
+
+      if (market.market_type === 'spread') {
+        if (outcome.outcome_key !== 'home' && outcome.outcome_key !== 'away') continue
+        const line = getLineValue(outcome.line_value ?? market.line_value)
+        if (line === null) continue
+        const adjustedScore = outcome.outcome_key === 'home'
+          ? homeScore + line
+          : awayScore + line
+        const otherScore = outcome.outcome_key === 'home' ? awayScore : homeScore
+        resolved.push({
+          id: outcome.id,
+          result: adjustedScore === otherScore
+            ? 'void'
+            : adjustedScore > otherScore ? 'won' : 'lost',
+        })
+        continue
+      }
+
+      if (market.market_type !== 'total') continue
+      if (outcome.outcome_key !== 'over' && outcome.outcome_key !== 'under') continue
+      const line = getLineValue(outcome.line_value ?? market.line_value)
+      if (line === null) continue
+      resolved.push({
+        id: outcome.id,
+        result: totalScore === line
+          ? 'void'
+          : (outcome.outcome_key === 'over') === (totalScore > line) ? 'won' : 'lost',
+      })
+    }
+  }
+
+  return resolved
 }
 
 function validPrice(outcome: OddsApiOutcome) {
