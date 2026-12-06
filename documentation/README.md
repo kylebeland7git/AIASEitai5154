@@ -358,7 +358,7 @@ That project has no `supabase_migrations.schema_migrations` history table; recon
 
 Vercel can build this Vite app with `npm run build` and publish the `dist` directory. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` as Vercel environment variables for Preview and Production. Do not add the service-role key, database password, or odds-provider key to frontend environment variables.
 
-After Vercel assigns the app URL, set it as the Supabase Auth Site URL and add the exact production and preview origins to the Auth redirect allow list. Confirm email is enabled in Supabase Auth; verify signup, resend-confirmation, and sign-in using an unconfirmed test account before public launch. The repository's `vercel.json` rewrites app routes to the Vite entry point.
+Set the Supabase Auth Site URL to the production app URL and allow the local Vite origin (`http://localhost:5173/**`) plus the production and Vercel preview app URLs in the Auth redirect allow list. Keep email confirmation enabled. The app directs signup and resend links to the current app origin and does not allow unconfirmed sessions into the account. Verify signup, email confirmation, resend-confirmation, and sign-in using a controlled test account before public launch. The repository's `vercel.json` rewrites app routes to the Vite entry point.
 
 
 

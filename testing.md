@@ -137,6 +137,10 @@ Do not replace, ignore, or contradict its existing requirements. Convert its app
 
 ### A. Authentication and Authorization
 
+- [ ] Account creation sends a confirmation link that returns to the current app origin.
+- [ ] The email link confirms the account and opens an authenticated session.
+- [ ] Unconfirmed accounts cannot sign in; resend confirmation works.
+- [ ] Expired or invalid confirmation links show a clear error and do not authenticate.
 - [ ] Protected pages require appropriate authentication.
 - [ ] Unauthenticated users cannot access protected account information.
 - [ ] Backend routes validate authentication independently of frontend restrictions.

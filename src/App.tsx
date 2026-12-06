@@ -1127,11 +1127,13 @@ function App() {
         } else if (data.session?.user.email_confirmed_at) {
           setSession(data.session)
           setPendingVerificationEmail('')
+          setPassword('')
           setAuthMessage('Your account is ready.')
         } else {
           setSession(null)
           setPendingVerificationEmail(normalizedEmail)
-          setAuthMessage('Account created. Check your email to confirm it, then sign in.')
+          setPassword('')
+          setAuthMessage(`We sent a confirmation link to ${normalizedEmail}. Open it to verify your email, then sign in.`)
         }
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({
@@ -1140,9 +1142,11 @@ function App() {
         })
 
         if (error) {
-          setAuthError(error.message)
           if (error.code === 'email_not_confirmed') {
             setPendingVerificationEmail(normalizedEmail)
+            setAuthMessage('Confirm your email with the link we sent, then sign in. You can resend the link below.')
+          } else {
+            setAuthError(error.message)
           }
         } else if (!data.user.email_confirmed_at) {
           setSession(null)
@@ -1151,6 +1155,7 @@ function App() {
         } else {
           setSession(data.session)
           setPendingVerificationEmail('')
+          setPassword('')
         }
       }
     } catch (error: unknown) {
