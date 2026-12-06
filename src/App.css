@@ -481,6 +481,15 @@
   gap: 14px;
 }
 
+.public-feature-preview {
+  width: min(100% - 48px, 1120px);
+  margin: 0 auto 48px;
+}
+
+.guest-feature-link {
+  margin-top: 20px;
+}
+
 .feature-bet-card {
   display: flex;
   flex-direction: column;

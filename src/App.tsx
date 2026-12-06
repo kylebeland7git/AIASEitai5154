@@ -22,7 +22,9 @@ import {
   ACTIVE_FEATURE_BET_DATE,
   formatAmericanOdds,
   formatEasternDateLabel,
+  formatEasternEventTime,
   getDailyFeaturedBets,
+  type DailyFeaturedBet,
 } from './lib/featureBets'
 import { supabase } from './lib/supabase'
 import './App.css'
@@ -322,6 +324,54 @@ function PerformanceMeter({
   )
 }
 
+function PublicFeaturedBets({
+  bets,
+}: {
+  bets: DailyFeaturedBet[]
+}) {
+  return (
+    <section className="public-feature-preview" aria-labelledby="public-feature-title">
+      <div className="subsection-heading">
+        <div>
+          <h2 id="public-feature-title">Sunday, December 6 feature bets</h2>
+          <p className="muted">Six supplied practice picks · Eastern Time</p>
+        </div>
+      </div>
+      <div className="feature-bet-grid">
+        {bets.map(({ spec }, index) => {
+          const suppliedOdds = spec.americanOdds > 0
+            ? `+${spec.americanOdds}`
+            : String(spec.americanOdds)
+
+          return (
+            <article className="feature-bet-card" key={spec.id}>
+              <div className="feature-bet-card-heading">
+                <span>FEATURE {index + 1}</span>
+                <span className="event-status scheduled">SIGN IN TO PLACE</span>
+              </div>
+              <div className="feature-bet-matchup">
+                <span>{spec.league}</span>
+                <strong>{spec.matchupLabel}</strong>
+              </div>
+              <div className="feature-bet-pick">
+                <span>FEATURED PICK</span>
+                <strong>{spec.pickLabel}</strong>
+                <span className="feature-bet-odds">{suppliedOdds}</span>
+              </div>
+              <p className="feature-bet-unavailable">
+                Sign in to verify the current database line and event availability.
+              </p>
+              <a className="button button-primary feature-bet-select" href="#email">
+                Sign in to place
+              </a>
+            </article>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
 function App() {
   const [activePage, setActivePage] = useState<AppPage>(() => getPageFromPath(window.location.pathname))
   const [session, setSession] = useState<Session | null>(null)
@@ -399,7 +449,8 @@ function App() {
     || (selectedLeague.sport === 'all' || event.sport.toLowerCase() === selectedLeague.sport.toLowerCase())
     && (selectedLeague.league === 'all' || event.league?.toLowerCase() === selectedLeague.league.toLowerCase()),
   )
-  const featureBets = getDailyFeaturedBets(currentDashboard?.events ?? [], ACTIVE_FEATURE_BET_DATE)
+  const featureEvents = currentDashboard?.events ?? []
+  const featureBets = getDailyFeaturedBets(featureEvents, ACTIVE_FEATURE_BET_DATE)
   const featureDateLabel = formatEasternDateLabel(ACTIVE_FEATURE_BET_DATE)
   const displayedEvents = leagueFilteredEvents
     .filter((event) =>
@@ -1094,103 +1145,119 @@ function App() {
 
       <main className="main-content">
         {!session ? (
-          <section className="auth-layout">
-            <div className="intro">
-              <p className="eyebrow">SPORTS PICKS, PRACTICE MODE</p>
-              <h1>Play the picks.<br />Not the stakes.</h1>
-              <p className="intro-copy">
-                Explore sports matchups and track fictional bets with no real-money wagering.
-              </p>
-              <div className="intro-note">
-                <span className="note-dot" aria-hidden="true" />
-                <span>Practice only. No deposits or cash-outs.</span>
-              </div>
-            </div>
-
-            <section className="auth-card" aria-labelledby="auth-title">
-              <div className="auth-tabs" aria-label="Account action">
-                <button
-                  aria-pressed={authMode === 'signin'}
-                  className={authMode === 'signin' ? 'auth-tab active' : 'auth-tab'}
-                  onClick={() => changeAuthMode('signin')}
-                  type="button"
-                >
-                  Sign in
-                </button>
-                <button
-                  aria-pressed={authMode === 'signup'}
-                  className={authMode === 'signup' ? 'auth-tab active' : 'auth-tab'}
-                  onClick={() => changeAuthMode('signup')}
-                  type="button"
-                >
-                  Create account
-                </button>
-              </div>
-
-              <div className="auth-card-content">
-                <h2 id="auth-title">
-                  {authMode === 'signin'
-                    ? activePage === 'bet' ? 'Sign in to place a bet' : 'Welcome back'
-                    : 'Create your account'}
-                </h2>
-                <p className="muted">
-                  {authMode === 'signin'
-                    ? activePage === 'bet'
-                      ? "Sign in to open today's six featured practice bets."
-                      : 'Sign in to see the latest matchups.'
-                    : 'Use your email to get started.'}
+          <>
+            <section className="auth-layout">
+              <div className="intro">
+                <p className="eyebrow">SPORTS PICKS, PRACTICE MODE</p>
+                <h1>Play the picks.<br />Not the stakes.</h1>
+                <p className="intro-copy">
+                  Explore sports matchups and track fictional bets with no real-money wagering.
                 </p>
-
-                <form className="auth-form" onSubmit={handleAuthSubmit}>
-                  <label htmlFor="email">Email</label>
-                  <input
-                    autoComplete="email"
-                    id="email"
-                    onChange={(event) => setEmail(event.target.value)}
-                    required
-                    type="email"
-                    value={email}
-                  />
-
-                  <label htmlFor="password">Password</label>
-                  <input
-                    autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'}
-                    id="password"
-                    minLength={6}
-                    onChange={(event) => setPassword(event.target.value)}
-                    required
-                    type="password"
-                    value={password}
-                  />
-
-                  {authError && <p className="form-message error" role="alert">{authError}</p>}
-                  {authMessage && <p className="form-message success" role="status">{authMessage}</p>}
-
-                  <button className="button button-primary submit-button" disabled={isSubmitting} type="submit">
-                    {isSubmitting
-                      ? 'Please wait...'
-                      : authMode === 'signin'
-                        ? 'Sign in'
-                        : 'Create account'}
+                <div className="intro-note">
+                  <span className="note-dot" aria-hidden="true" />
+                  <span>Practice only. No deposits or cash-outs.</span>
+                </div>
+                {activePage !== 'bet' && (
+                  <button
+                    className="button button-primary guest-feature-link"
+                    onClick={() => navigateTo('bet')}
+                    type="button"
+                  >
+                    See today's six featured bets
                   </button>
-                  {pendingVerificationEmail && (
-                    <button
-                      className="button button-quiet"
-                      disabled={isSubmitting}
-                      onClick={() => void handleResendVerification()}
-                      type="button"
-                    >
-                      Resend confirmation email
-                    </button>
-                  )}
-                </form>
-
-                <p className="auth-footnote">
-                  Your account is managed securely by Supabase Auth.
-                </p>
+                )}
               </div>
+
+              <section className="auth-card" aria-labelledby="auth-title">
+                <div className="auth-tabs" aria-label="Account action">
+                  <button
+                    aria-pressed={authMode === 'signin'}
+                    className={authMode === 'signin' ? 'auth-tab active' : 'auth-tab'}
+                    onClick={() => changeAuthMode('signin')}
+                    type="button"
+                  >
+                    Sign in
+                  </button>
+                  <button
+                    aria-pressed={authMode === 'signup'}
+                    className={authMode === 'signup' ? 'auth-tab active' : 'auth-tab'}
+                    onClick={() => changeAuthMode('signup')}
+                    type="button"
+                  >
+                    Create account
+                  </button>
+                </div>
+
+                <div className="auth-card-content">
+                  <h2 id="auth-title">
+                    {authMode === 'signin'
+                      ? activePage === 'bet' ? 'Sign in to place a bet' : 'Welcome back'
+                      : 'Create your account'}
+                  </h2>
+                  <p className="muted">
+                    {authMode === 'signin'
+                      ? activePage === 'bet'
+                        ? "Sign in to add a featured pick and place your practice bet."
+                        : 'Sign in to see the latest matchups.'
+                      : 'Use your email to get started.'}
+                  </p>
+
+                  <form className="auth-form" onSubmit={handleAuthSubmit}>
+                    <label htmlFor="email">Email</label>
+                    <input
+                      autoComplete="email"
+                      id="email"
+                      onChange={(event) => setEmail(event.target.value)}
+                      required
+                      type="email"
+                      value={email}
+                    />
+
+                    <label htmlFor="password">Password</label>
+                    <input
+                      autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'}
+                      id="password"
+                      minLength={6}
+                      onChange={(event) => setPassword(event.target.value)}
+                      required
+                      type="password"
+                      value={password}
+                    />
+
+                    {authError && <p className="form-message error" role="alert">{authError}</p>}
+                    {authMessage && <p className="form-message success" role="status">{authMessage}</p>}
+
+                    <button className="button button-primary submit-button" disabled={isSubmitting} type="submit">
+                      {isSubmitting
+                        ? 'Please wait...'
+                        : authMode === 'signin'
+                          ? 'Sign in'
+                          : 'Create account'}
+                    </button>
+                    {pendingVerificationEmail && (
+                      <button
+                        className="button button-quiet"
+                        disabled={isSubmitting}
+                        onClick={() => void handleResendVerification()}
+                        type="button"
+                      >
+                        Resend confirmation email
+                      </button>
+                    )}
+                  </form>
+
+                  <p className="auth-footnote">
+                    Your account is managed securely by Supabase Auth.
+                  </p>
+                </div>
+              </section>
             </section>
-          </section>
+            {activePage === 'bet' && (
+              <PublicFeaturedBets
+                bets={featureBets}
+              />
+            )}
+          </>
         ) : (
           <section className="events-section">
             <div className="section-heading">
@@ -1482,12 +1549,7 @@ function App() {
                               <strong>{spec.matchupLabel}</strong>
                               <time>
                                 {event
-                                  ? new Date(event.starts_at).toLocaleString('en-US', {
-                                    timeZone: 'America/New_York',
-                                    dateStyle: 'medium',
-                                    timeStyle: 'short',
-                                    timeZoneName: 'short',
-                                  })
+                                  ? formatEasternEventTime(event.starts_at)
                                   : 'Scheduled time unavailable'}
                               </time>
                             </div>

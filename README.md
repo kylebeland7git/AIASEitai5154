@@ -290,7 +290,7 @@ The purpose of this documentation is to demonstrate the development process and 
 
 ## Current functional MVP: simulated betting
 
-The connected betting flow uses the existing event and bet lifecycle, a $1,000 starting practice balance, active/settled bet history, and actual all-time and rolling seven-day performance. The Place a bet page currently shows only six curated picks for December 6, 2026 (Eastern Time); the active date is set explicitly, and December 7 remains hidden until the slate is refreshed. The daily shuffle continues to use the broader supplied event catalog. Events can have moneyline, spread, total, and player-prop markets. A slip can contain up to 10 selections, with one selection per market; each leg's odds are captured when the slip is placed.
+The connected betting flow uses the existing event and bet lifecycle, a $1,000 starting practice balance, active/settled bet history, and actual all-time and rolling seven-day performance. The Place a bet page currently shows only six curated picks for December 6, 2026 (Eastern Time); the active date is set explicitly, and December 7 remains hidden until the slate is refreshed. Visitors can preview the supplied picks before signing in; after sign-in, each selection must resolve to an available event, market, and priced outcome in the database, and placement uses the existing database RPC. The daily shuffle continues to use the broader supplied event catalog. Events can have moneyline, spread, total, and player-prop markets. A slip can contain up to 10 selections, with one selection per market; each leg's odds are captured when the slip is placed.
 
 Business rules:
 

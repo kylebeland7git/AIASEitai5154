@@ -7,6 +7,7 @@ import {
   americanOddsToDecimal,
   formatAmericanOdds,
   formatEasternDateLabel,
+  formatEasternEventTime,
   getDailyFeaturedBets,
   getEasternDateKey,
 } from '../src/lib/featureBets.ts'
@@ -117,4 +118,5 @@ test('date keys follow Eastern Time across UTC day boundaries', () => {
   assert.equal(getEasternDateKey(new Date('2026-12-07T04:30:00.000Z')), '2026-12-06')
   assert.equal(getEasternDateKey(new Date('2026-12-07T05:30:00.000Z')), '2026-12-07')
   assert.equal(formatEasternDateLabel('2026-12-06'), 'Sunday, December 6')
+  assert.match(formatEasternEventTime('2026-12-06T20:00:00.000Z'), /EST/)
 })

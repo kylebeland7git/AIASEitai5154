@@ -314,6 +314,18 @@ export function formatEasternDateLabel(dateKey: string) {
   }).format(new Date(Date.UTC(year, month - 1, day, 12)))
 }
 
+export function formatEasternEventTime(startsAt: string) {
+  return new Date(startsAt).toLocaleString('en-US', {
+    timeZone: 'America/New_York',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZoneName: 'short',
+  })
+}
+
 export function americanOddsToDecimal(americanOdds: number) {
   if (!Number.isFinite(americanOdds) || americanOdds === 0) {
     throw new RangeError('American odds must be a non-zero finite number.')
