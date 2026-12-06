@@ -30,7 +30,7 @@ The application will include the following primary features:
 - **Bet Tracking:** Users can track active bets and view their results as sporting events are completed.
 - **Earnings and Losses:** A progress bar and statistics dashboard will display users' overall simulated earnings and losses, including recent performance.
 - **Daily Shuffle:** A daily feature that presents users with a new selection of betting opportunities.
-- **Previous Session Results:** When users log in on a separate day, they can review the results of bets from their previous session.
+- **Personal and Fantasy Bet Activity:** Users can see their balance and active or settled bets in the matching betting context.
 
 **Project Constraints and Assumptions:**
 
@@ -57,8 +57,7 @@ The application must provide the following functionality:
 4. **Bet Status Tracking:** The application must distinguish between active, won, and lost bets.
 5. **Earnings and Losses:** The application must calculate and display simulated earnings and losses based on completed bets.
 6. **Daily Shuffle:** Users must receive a refreshed selection of betting opportunities each day.
-7. **Previous Session Results:** Users must be able to review the results of their previous betting session when returning on a different day.
-8. **Data Persistence:** User accounts, betting history, and relevant statistics must persist between sessions.
+7. **Data Persistence:** User accounts, betting history, and relevant statistics must persist between sessions.
 
 ### Non-Functional Requirements
 
@@ -91,7 +90,7 @@ The application must provide the following functionality:
 - As a user, I want to track active bets so that I can see how my selections are performing.
 - As a user, I want to view my overall earnings and losses so that I can evaluate my performance.
 - As a user, I want a daily selection of new bets so that I have new opportunities to participate.
-- As a returning user, I want to see my previous session's results so that I can review what happened while I was away.
+- As a user, I want to see active and settled bets separately for my personal balance and each selected fantasy league.
 
 ## 3. System Design and UI Design
 
@@ -205,7 +204,6 @@ Development will be completed through multiple iterations rather than a single c
 **Iteration 4 – Dashboard and Additional Features**
 - Implement earnings and losses statistics.
 - Develop the Daily Shuffle feature.
-- Implement previous session results.
 
 **Iteration 5 – Refinement**
 - Improve the interface and responsiveness.
@@ -227,8 +225,8 @@ Testing will be performed throughout development to verify that individual featu
 - Verify that an event exactly seven days away is bettable, one more than seven days away is not, and started events are closed.
 - Verify that bet outcomes are reflected correctly.
 - Confirm that earnings and losses update after completed bets.
+- Verify that personal and fantasy balances and their corresponding bet histories remain separate and visible.
 - Verify that Daily Shuffle selections refresh as intended.
-- Confirm that previous session results appear when returning on a separate day.
 - Test the application across desktop and mobile screen sizes.
 
 **Functional Testing**
@@ -330,12 +328,17 @@ npm run scores:import
 
 Scores for the configured soccer and MMA feeds are not enabled because their coverage has not been verified. Those events require trusted manual result entry until a supported score source is configured. Player props also require a player-stat results feed before they can be safely offered and settled. Keep all provider keys out of browser environment variables and source control. To cancel an event, set its status to `cancelled`; every pending slip containing a leg from that event receives a full stake refund and zero net.
 
+#### User-triggered manual score updates
+
+Manual score processing is initiated when the user says that results are ready, for example, “midnight results update” or “8 AM EST score update.” The user may request another time whenever official results are published. This is a manual instruction, not a midnight/8 AM scheduler: no score job runs on its own, and a request alone does not supply or verify results.
+
+For each supplied result, the trusted operator must match the existing event and market unambiguously, confirm the event is final, and use final team scores for supported game markets or the actual final player statistic for a player prop. If the event/market is ambiguous, a result is incomplete, or a required player statistic is missing, do not finalize it; ask for the missing information. Apply authoritative market outcomes first, then mark the event completed so the database settlement triggers can process affected slips. Settlement updates the existing personal or league wallet and bet history; never write a bet or balance from the browser or manually credit a wallet. A void or cancelled event refunds the full slip stake. Finalized outcomes are immutable, so verify all supplied results before publishing them. If no authorized database session is available, prepare the trusted update for the project owner to run and do not claim the balance has changed.
+
 Focused checks for this slice:
 
 ```powershell
 node --experimental-strip-types --test tests/bettingMath.test.ts
 node --experimental-strip-types --test tests/bettingContext.test.ts
-node --experimental-strip-types --test tests/loginHistory.test.ts
 node --experimental-strip-types --test tests/oddsFeed.test.ts
 npm run build
 npm run lint
@@ -343,15 +346,11 @@ npm run lint
 
 ## Practice dashboard features
 
-The signed-in home page highlights personal progress and fantasy leagues, with direct access to the calendar and last-login results. The personal-progress page contains performance, personal betting, calendar, and last-login tools. Each fantasy league has its own entry into the betting catalog and uses its separate league wallet. The catalog and daily shuffle use only supplied events and priced markets; the catalog is ordered by event start date and the shuffle changes its stable ordering each local day. Neither fabricates picks or odds. All bets are placed through the existing Supabase RPCs, and event, market, and bet updates continue to refresh through Supabase Realtime.
-
-The last-login page compares settled results since the previous successful login. Successful sign-in timestamps are recorded by a database trigger in the private `public.login_history` table, with RLS limiting reads to the signed-in user; timestamps display in Eastern Time. The calendar groups settled net by UTC settlement date; pending slips are excluded and voids contribute zero.
+The signed-in home page highlights the personal balance and links to personal betting and fantasy leagues. Personal progress shows the personal balance, performance, and personal bet activity. Bet placement pages show the active context's balance and bet activity; fantasy league pages show the selected league's separate balance and league-tagged activity. Active and settled slips remain visible in their own context after navigation and refresh. The catalog and daily shuffle use only supplied events and priced markets; the catalog is ordered by event start date and the shuffle changes its stable ordering each local day. Neither fabricates picks or odds. All bets use the existing Supabase RPCs, while event, market, bet, and balance changes refresh from trusted database state.
 
 Fantasy leagues are created and joined with a shareable invite code. Each league supports at most 10 members (including its creator), and each user may belong to at most 2 leagues across created and joined leagues. The creator selects a sport/competition, a daily bet limit (1–50), and an all-time, full-season, calendar-month, or rolling-30-day standings period. Only league-tagged practice bets count toward standings. Personal bets use the personal wallet; each user has a separate persistent $1,000 starting wallet for each league. The database checks membership, league capacity, sport/competition, daily limits, and the selected wallet when placing a league bet.
 
 Apply `supabase/migrations/20261206100000_add_fantasy_leagues.sql` after the market/parlay migration, then `supabase/migrations/20261208100000_add_fantasy_league_wallets.sql` to add isolated fantasy wallets, and `supabase/migrations/20261208110000_enforce_fantasy_league_limits.sql` to enforce league caps. Creating a league requires at least one signed-in member; other players join by entering its invite code. The wallet migration has been applied to the currently connected hosted Supabase project using the SQL Editor; the league-limit migration still needs to be applied. These behaviors need end-to-end testing with non-production accounts before public launch.
-
-Apply `supabase/migrations/20261209100000_add_successful_login_history.sql` to record successful Supabase Auth sign-ins, backfill each existing account's latest sign-in as a baseline, and expose only the current user's records. This migration must be applied before the Last Login results page can load login history.
 
 That project has no `supabase_migrations.schema_migrations` history table; reconcile migration history before using `supabase db push`.
 
@@ -376,9 +375,7 @@ B. PROJECT REVIEW
         - Real time simulated bets that you can track for upcoming sports events
         - A progress bar that shows all time 'earnings and losses' as well as recent
         - Daily Shuffle of new bets
-        - Feature that shows last logins results, if login happened on a separate day
         -Customize own bets based on catalog of events
-        -Betting calender of own progress. 
         -Betting Fantasy league where you can invite other players. ( Parameters include: bets per day max, league/sport selection, season modes, etc)
 
 2. Architecture Summary

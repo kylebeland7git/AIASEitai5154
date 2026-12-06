@@ -6,7 +6,6 @@ import {
   MAX_SIMULATED_PAYOUT,
   calculateBetNet,
   calculateCombinedOdds,
-  calculateDailyNet,
   calculatePerformance,
   calculateParlayPayout,
   isBettingWindowOpen,
@@ -15,10 +14,10 @@ import {
 } from './lib/bettingMath'
 import {
   getFantasyWalletBalance,
+  getBetsForLeague,
   type FantasyWalletBalance,
 } from './lib/bettingContext'
 import { getCurrentAndUpcomingEvents } from './lib/eventCatalog'
-import { formatLoginTimestamp, getPreviousLoginTimestamp } from './lib/loginHistory'
 import {
   ACTIVE_FEATURE_BET_DATE,
   formatAmericanOdds,
@@ -31,7 +30,7 @@ import { supabase } from './lib/supabase'
 import './App.css'
 
 type AuthMode = 'signin' | 'signup'
-type AppPage = 'home' | 'progress' | 'bet' | 'shuffle' | 'results' | 'calendar' | 'league'
+type AppPage = 'home' | 'progress' | 'bet' | 'shuffle' | 'league'
 type MarketResult = 'pending' | 'won' | 'lost' | 'void'
 type MarketStatus = 'open' | 'closed' | 'settled' | 'void'
 
@@ -56,18 +55,11 @@ type FantasyStanding = {
   active_bets: number
 }
 
-type PreviousLogin = {
-  since: string
-  priorDate: string
-}
-
 const pagePaths: Record<AppPage, string> = {
   home: '/',
   progress: '/progress',
   bet: '/bet',
   shuffle: '/shuffle',
-  results: '/results',
-  calendar: '/calendar',
   league: '/league',
 }
 
@@ -126,6 +118,7 @@ type BetLegRow = {
 
 type BetRow = {
   id: string
+  league_id: string | null
   stake: number
   status: BetStatus
   payout: number | null
@@ -261,18 +254,6 @@ function getDailyShuffleOrder(event: EventRow, dateKey: string) {
   )
 }
 
-function getMonthDays(year: number, month: number) {
-  const firstDay = new Date(Date.UTC(year, month, 1))
-  const offset = firstDay.getUTCDay()
-  const dayCount = new Date(Date.UTC(year, month + 1, 0)).getUTCDate()
-  const days = Array.from({ length: offset }, () => null as string | null)
-  for (let day = 1; day <= dayCount; day += 1) {
-    days.push(`${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`)
-  }
-  while (days.length % 7 !== 0) days.push(null)
-  return days
-}
-
 function PerformanceMeter({
   label,
   net,
@@ -322,6 +303,93 @@ function PerformanceMeter({
           : 'Settled results will appear here'}
       </p>
     </article>
+  )
+}
+
+function BetActivity({
+  bets,
+  title,
+}: {
+  bets: BetRow[]
+  title: string
+}) {
+  return (
+    <section className="bet-history" aria-labelledby="bet-history-title">
+      <div className="subsection-heading">
+        <div>
+          <h2 id="bet-history-title">{title}</h2>
+          <p className="muted">Your active and settled bets, with odds locked at placement.</p>
+        </div>
+      </div>
+
+      {bets.length === 0 ? (
+        <div className="empty-state">
+          <h2>No bets yet</h2>
+          <p>Your active and settled bets for this betting balance will appear here.</p>
+        </div>
+      ) : (
+        <div className="bet-list">
+          {bets.map((bet) => {
+            const betNet = calculateBetNet(bet.status, bet.stake, bet.payout)
+            return (
+              <article className="bet-row" key={bet.id}>
+                <div className="bet-row-main">
+                  <div>
+                    <span className={`bet-status ${bet.status}`}>
+                      {getBetStatusLabel(bet.status)}
+                    </span>
+                    <h3>{bet.bet_legs.length === 1 ? 'Single selection' : `${bet.bet_legs.length}-selection parlay`}</h3>
+                  </div>
+                  <span className="bet-placed-at">
+                    {new Date(bet.placed_at).toLocaleDateString()}
+                  </span>
+                </div>
+                <ul className="bet-leg-history">
+                  {bet.bet_legs.map((leg) => {
+                    const event = leg.market?.event
+                    const marketName = leg.market?.name ?? 'Market unavailable'
+                    const marketDetails = leg.market ? getMarketDetails(leg.market) : ''
+                    const selectionLabel = leg.outcome && leg.market
+                      ? getOutcomeDisplayLabel(leg.outcome, leg.market)
+                      : 'Outcome unavailable'
+                    return (
+                      <li key={leg.id}>
+                        <div>
+                          <strong>{event ? getMatchupText(event) : 'Event unavailable'}</strong>
+                          <span>
+                            {event ? `${event.sport} · ` : ''}
+                            {marketName}
+                            {marketDetails ? ` · ${marketDetails}` : ''}
+                            {` · ${selectionLabel}`}
+                            {leg.outcome?.result && leg.outcome.result !== 'pending'
+                              ? ` · ${leg.outcome.result.toUpperCase()}`
+                              : ''}
+                          </span>
+                        </div>
+                        <span className="locked-odds">
+                          Locked {formatOdds(Number(leg.odds_at_placement))}
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ul>
+                <div className="bet-row-details">
+                  <span>Wager <strong>{formatCurrency(bet.stake)}</strong></span>
+                  {bet.payout !== null && (
+                    <>
+                      <span>Returned <strong>{formatCurrency(bet.payout)}</strong></span>
+                      <span className={betNet !== null && betNet < 0 ? 'negative' : 'positive'}>
+                        Net <strong>{formatSignedCurrency(betNet ?? 0)}</strong>
+                      </span>
+                    </>
+                  )}
+                </div>
+              </article>
+            )
+          })}
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -404,14 +472,6 @@ function App() {
   const [leagueDailyLimit, setLeagueDailyLimit] = useState('5')
   const [leagueSeasonMode, setLeagueSeasonMode] = useState<FantasyLeague['season_mode']>('full_season')
   const [inviteCodeInput, setInviteCodeInput] = useState('')
-  const [previousLogin, setPreviousLogin] = useState<PreviousLogin | null>(null)
-  const [isLoadingLoginHistory, setIsLoadingLoginHistory] = useState(false)
-  const [loginHistoryError, setLoginHistoryError] = useState('')
-  const [calendarMonth, setCalendarMonth] = useState(() => {
-    const today = new Date()
-    return new Date(Date.UTC(today.getFullYear(), today.getMonth(), 1))
-  })
-  const [calendarSelectedDay, setCalendarSelectedDay] = useState<string | null>(null)
   const requestBySlip = useRef<{ fingerprint: string; id: string } | null>(null)
   const [now, setNow] = useState(() => new Date())
   const userId = session?.user.id ?? null
@@ -432,12 +492,10 @@ function App() {
   const availableBalance = selectedLeagueId
     ? getFantasyWalletBalance(selectedLeagueId, fantasyWallet)
     : currentDashboard?.summary.balance ?? 0
-  const settledDailyNet = calculateDailyNet(currentDashboard?.bets.map((bet) => ({
-    status: bet.status,
-    stake: Number(bet.stake),
-    payout: bet.payout === null ? null : Number(bet.payout),
-    settledAt: bet.settled_at,
-  })) ?? [])
+  const personalBets = getBetsForLeague(currentDashboard?.bets ?? [], null)
+  const selectedLeagueBets = selectedLeagueId
+    ? getBetsForLeague(currentDashboard?.bets ?? [], selectedLeagueId)
+    : personalBets
   const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
   const allCatalogEvents = getCurrentAndUpcomingEvents(currentDashboard?.events ?? [], now)
   const sportOptions = [...new Set(allCatalogEvents.map((event) => event.sport))].sort()
@@ -465,14 +523,6 @@ function App() {
     ).sort((first, second) =>
       getDailyShuffleOrder(first, todayKey) - getDailyShuffleOrder(second, todayKey),
     )
-  const returnBets = previousLogin
-    ? (currentDashboard?.bets ?? []).filter((bet) =>
-      bet.settled_at !== null
-      && bet.settled_at >= previousLogin.since
-      && bet.status !== 'pending',
-    )
-    : []
-
   function navigateTo(page: AppPage, bettingLeagueId?: string) {
     const url = page === 'bet' && bettingLeagueId
       ? `${pagePaths.bet}?league=${encodeURIComponent(bettingLeagueId)}`
@@ -515,10 +565,9 @@ function App() {
           const { data, error } = await supabase
             .from('bets')
             .select(
-              'id, stake, status, payout, placed_at, settled_at, bet_legs(id, market_id, odds_at_placement, market:event_markets!bet_legs_market_id_fkey(market_type, name, period, player_name, stat_type, line_value, event:events!event_markets_event_id_fkey(id, sport, league, home_team, away_team, starts_at, status)), outcome:market_outcomes!bet_legs_outcome_market_fkey(outcome_key, label, line_value, result))',
+              'id, league_id, stake, status, payout, placed_at, settled_at, bet_legs(id, market_id, odds_at_placement, market:event_markets!bet_legs_market_id_fkey(market_type, name, period, player_name, stat_type, line_value, event:events!event_markets_event_id_fkey(id, sport, league, home_team, away_team, starts_at, status)), outcome:market_outcomes!bet_legs_outcome_market_fkey(outcome_key, label, line_value, result))',
             )
             .eq('user_id', userId)
-            .is('league_id', null)
             .order('placed_at', { ascending: false })
             .order('id', { ascending: false })
             .range(offset, offset + 999)
@@ -682,53 +731,6 @@ function App() {
   }, [])
 
   useEffect(() => {
-    let isCurrent = true
-    setPreviousLogin(null)
-    setLoginHistoryError('')
-
-    if (!userId) {
-      setIsLoadingLoginHistory(false)
-      return () => {
-        isCurrent = false
-      }
-    }
-
-    setIsLoadingLoginHistory(true)
-    const loadLoginHistory = async () => {
-      try {
-        const { data, error } = await supabase
-          .from('login_history')
-          .select('logged_at')
-          .eq('user_id', userId)
-          .order('logged_at', { ascending: false })
-          .limit(2)
-        if (!isCurrent) return
-        if (error) {
-          setLoginHistoryError(error.message)
-          return
-        }
-
-        const previousLoginAt = getPreviousLoginTimestamp(data ?? [])
-        setPreviousLogin(previousLoginAt
-          ? {
-            since: previousLoginAt,
-            priorDate: formatLoginTimestamp(previousLoginAt),
-          }
-          : null)
-      } catch (error: unknown) {
-        if (isCurrent) setLoginHistoryError(getErrorMessage(error))
-      } finally {
-        if (isCurrent) setIsLoadingLoginHistory(false)
-      }
-    }
-    void loadLoginHistory()
-
-    return () => {
-      isCurrent = false
-    }
-  }, [userId])
-
-  useEffect(() => {
     let isMounted = true
     let isClearingUnverifiedSession = false
     const acceptSession = (nextSession: Session | null) => {
@@ -829,7 +831,13 @@ function App() {
         () => {
           if (refreshTimer) clearTimeout(refreshTimer)
           refreshTimer = setTimeout(() => {
-            if (isCurrent) void loadDashboard(false)
+            if (!isCurrent) return
+            void loadDashboard(false)
+            if (selectedLeagueId) {
+              void loadFantasyWallet(selectedLeagueId).catch((walletError: unknown) => {
+                setLeagueError(getErrorMessage(walletError))
+              })
+            }
           }, 100)
         },
       )
@@ -840,7 +848,7 @@ function App() {
       if (refreshTimer) clearTimeout(refreshTimer)
       void supabase.removeChannel(channel)
     }
-  }, [userId, loadDashboard])
+  }, [userId, loadDashboard, selectedLeagueId, loadFantasyWallet])
 
   useEffect(() => {
     void loadLeagues()
@@ -1143,9 +1151,7 @@ function App() {
             {([
               ['home', 'Home'],
               ['bet', 'Place a bet'],
-              ['progress', 'Personal progress'],
-              ['calendar', 'Calendar'],
-              ['results', 'Last login'],
+              ['progress', 'Personal bets'],
               ['league', 'Fantasy league'],
             ] as const).map(([page, label]) => (
               <a
@@ -1295,11 +1301,9 @@ function App() {
                 <p className="eyebrow">YOUR PRACTICE ARENA</p>
                 <h1>{{
                   home: 'SmartDice',
-                  progress: 'Personal progress',
+                  progress: 'Personal betting',
                   bet: 'Place a bet',
                   shuffle: 'Daily shuffle',
-                  results: 'Last login results',
-                  calendar: 'Betting calendar',
                   league: 'Fantasy league',
                 }[activePage]}</h1>
                 {activePage === 'home'
@@ -1334,6 +1338,22 @@ function App() {
                   <p className="form-message error" role="alert">{currentDashboard.error}</p>
                 )}
 
+                <section className="wallet-overview" aria-label="Available simulated balances">
+                  <div>
+                    <span>Personal balance</span>
+                    <strong>{formatCurrency(currentDashboard.summary.balance)}</strong>
+                  </div>
+                  {selectedLeagueId && (
+                    <div>
+                      <span>{selectedLeague?.name ?? 'Selected fantasy league'} balance</span>
+                      <strong>
+                        {availableBalance === null ? 'Loading…' : formatCurrency(availableBalance)}
+                      </strong>
+                    </div>
+                  )}
+                  <span className="wallet-overview-note">Practice funds only · balances refresh with account activity</span>
+                </section>
+
                 {activePage === 'home' && (
                   <>
                     <section className="home-feature-grid" aria-label="Main features">
@@ -1359,37 +1379,15 @@ function App() {
                       </button>
                     </section>
 
-                    <section className="home-quick-links" aria-labelledby="quick-links-heading">
-                      <h2 id="quick-links-heading">Quick access</h2>
-                      <div className="quick-link-grid">
-                        {([
-                          ['calendar', 'Calendar', 'See settled daily results.'],
-                          ['results', 'Last login', 'Review results since your previous visit.'],
-                          ['progress', 'Personal progress', 'Open your stats and practice tools.'],
-                        ] as const).map(([page, title, description]) => (
-                          <button
-                            className="quick-link-card"
-                            key={page}
-                            onClick={() => navigateTo(page)}
-                            type="button"
-                          >
-                            <strong>{title}</strong>
-                            <span>{description}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </section>
                   </>
                 )}
 
                 {activePage === 'progress' && (
                   <section className="progress-shortcuts" aria-labelledby="progress-tools-heading">
-                    <h2 id="progress-tools-heading">Personal practice tools</h2>
+                    <h2 id="progress-tools-heading">Personal betting</h2>
                     <div className="quick-link-grid">
                       {([
                         ['bet', 'Place a bet', 'Choose from supplied event and market lines.'],
-                        ['calendar', 'Calendar', 'Review settled results by day.'],
-                        ['results', 'Last login', 'See what settled since your previous visit.'],
                         ['shuffle', 'Daily shuffle', 'Browse a daily rotation of eligible picks.'],
                       ] as const).map(([page, title, description]) => (
                         <button
@@ -1473,6 +1471,10 @@ function App() {
                       />
                     </div>
                   </section>
+                )}
+
+                {activePage === 'progress' && (
+                  <BetActivity bets={personalBets} title="Your personal bet activity" />
                 )}
 
                 {(activePage === 'bet' || activePage === 'shuffle') && (
@@ -1891,139 +1893,13 @@ function App() {
                 </section>
                 )}
 
-                {activePage === 'results' && (
-                  <section className="last-login-panel" aria-labelledby="last-login-heading">
-                    <div className="subsection-heading">
-                      <div>
-                        <h2 id="last-login-heading">Results since your previous successful login</h2>
-                        <p className="muted">
-                          {previousLogin
-                            ? `Your previous login was ${previousLogin.priorDate}.`
-                            : 'Only results settled after your previous successful login appear here.'}
-                        </p>
-                      </div>
-                    </div>
-                    {isLoadingLoginHistory ? (
-                      <div className="empty-state" role="status">Loading your login history…</div>
-                    ) : loginHistoryError ? (
-                      <div className="empty-state" role="alert">
-                        <h2>Login history is unavailable</h2>
-                        <p>{loginHistoryError}</p>
-                      </div>
-                    ) : !previousLogin ? (
-                      <div className="empty-state">
-                        <h2>No previous login recorded yet</h2>
-                        <p>Once another successful login is recorded, results settled since that login will appear here.</p>
-                      </div>
-                    ) : returnBets.length === 0 ? (
-                      <div className="empty-state">
-                        <h2>No new settled results</h2>
-                        <p>No bets settled after your previous visit. Active bets do not count as earnings or losses.</p>
-                      </div>
-                    ) : (
-                      <div className="bet-list">
-                        {returnBets.map((bet) => (
-                          <article className="bet-row" key={bet.id}>
-                            <div className="bet-row-main">
-                              <div>
-                                <span className={`bet-status ${bet.status}`}>{getBetStatusLabel(bet.status)}</span>
-                                <h3>{bet.bet_legs.length === 1 ? 'Single selection' : `${bet.bet_legs.length}-selection parlay`}</h3>
-                              </div>
-                              <span className="bet-placed-at">
-                                Settled {bet.settled_at ? new Date(bet.settled_at).toLocaleString() : ''}
-                              </span>
-                            </div>
-                            <p className={`performance-net ${(calculateBetNet(bet.status, Number(bet.stake), bet.payout === null ? null : Number(bet.payout)) ?? 0) < 0 ? 'negative' : 'positive'}`}>
-                              {formatSignedCurrency(calculateBetNet(bet.status, Number(bet.stake), bet.payout === null ? null : Number(bet.payout)) ?? 0)}
-                            </p>
-                          </article>
-                        ))}
-                      </div>
-                    )}
-                  </section>
-                )}
-
-                {activePage === 'calendar' && (
-                  <section className="calendar-panel" aria-labelledby="calendar-heading">
-                    <div className="calendar-toolbar">
-                      <div>
-                        <h2 id="calendar-heading">Practice progress</h2>
-                        <p className="muted">Only settled net results appear on the calendar. Voids are zero; pending slips are excluded.</p>
-                      </div>
-                      <div className="calendar-month-controls">
-                        <button
-                          aria-label="Previous month"
-                          className="button button-quiet"
-                          onClick={() => {
-                            setCalendarSelectedDay(null)
-                            setCalendarMonth((month) => new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() - 1, 1)))
-                          }}
-                          type="button"
-                        >←</button>
-                        <strong>{calendarMonth.toLocaleDateString([], { month: 'long', year: 'numeric', timeZone: 'UTC' })}</strong>
-                        <button
-                          aria-label="Next month"
-                          className="button button-quiet"
-                          onClick={() => {
-                            setCalendarSelectedDay(null)
-                            setCalendarMonth((month) => new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 1)))
-                          }}
-                          type="button"
-                        >→</button>
-                      </div>
-                    </div>
-                    {(() => {
-                      const monthPrefix = `${calendarMonth.getUTCFullYear()}-${String(calendarMonth.getUTCMonth() + 1).padStart(2, '0')}`
-                      const monthEntries = Object.entries(settledDailyNet).filter(([date]) => date.startsWith(`${monthPrefix}-`))
-                      const monthNet = monthEntries.reduce((total, [, net]) => total + net, 0)
-                      const days = getMonthDays(calendarMonth.getUTCFullYear(), calendarMonth.getUTCMonth())
-                      return (
-                        <>
-                          <div className="calendar-summary">
-                            <span>Month net</span>
-                            <strong className={monthNet < 0 ? 'negative' : monthNet > 0 ? 'positive' : ''}>
-                              {formatSignedCurrency(monthNet)}
-                            </strong>
-                            <span>{monthEntries.length} days with settled bets</span>
-                          </div>
-                          <div className="calendar-grid" role="grid" aria-label="Settled daily net results">
-                            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
-                              <span className="calendar-weekday" key={day} role="columnheader">{day}</span>
-                            ))}
-                            {days.map((date, index) => {
-                              if (!date) return <span aria-hidden="true" className="calendar-day empty" key={`empty-${index}`} />
-                              const net = settledDailyNet[date]
-                              const dayLabel = Number(date.slice(-2))
-                              const tone = net === undefined ? '' : net < 0 ? 'negative' : net > 0 ? 'positive' : 'neutral'
-                              return (
-                                <button
-                                  aria-label={`${date}${net === undefined ? ', no settled results' : `, net ${formatSignedCurrency(net)}`}`}
-                                  aria-pressed={calendarSelectedDay === date}
-                                  className={`calendar-day ${tone}${calendarSelectedDay === date ? ' selected' : ''}`}
-                                  key={date}
-                                  onClick={() => setCalendarSelectedDay(date)}
-                                  role="gridcell"
-                                  type="button"
-                                >
-                                  <span>{dayLabel}</span>
-                                  {net !== undefined && <strong>{formatSignedCurrency(net)}</strong>}
-                                </button>
-                              )
-                            })}
-                          </div>
-                          {calendarSelectedDay && (
-                            <p className="calendar-selected-result">
-                              {new Date(`${calendarSelectedDay}T00:00:00Z`).toLocaleDateString([], { dateStyle: 'full', timeZone: 'UTC' })}
-                              {' · '}
-                              {settledDailyNet[calendarSelectedDay] === undefined
-                                ? 'No settled bets'
-                                : formatSignedCurrency(settledDailyNet[calendarSelectedDay])}
-                            </p>
-                          )}
-                        </>
-                      )
-                    })()}
-                  </section>
+                {(activePage === 'bet' || activePage === 'shuffle') && (
+                  <BetActivity
+                    bets={selectedLeagueBets}
+                    title={selectedLeagueId
+                      ? `${selectedLeague?.name ?? 'Fantasy league'} bet activity`
+                      : 'Your personal bet activity'}
+                  />
                 )}
 
                 {activePage === 'league' && (
@@ -2167,91 +2043,15 @@ function App() {
                         )}
                       </section>
                     )}
+                    {selectedLeague && (
+                      <BetActivity
+                        bets={selectedLeagueBets}
+                        title={`${selectedLeague.name} bet activity`}
+                      />
+                    )}
                   </section>
                 )}
 
-                {activePage === 'results' && (
-                <section className="bet-history" aria-labelledby="bet-history-title">
-                  <div className="subsection-heading">
-                    <div>
-                      <h2 id="bet-history-title">Your bet activity</h2>
-                      <p className="muted">Odds are recorded at the time each bet is placed.</p>
-                    </div>
-                  </div>
-
-                  {currentDashboard.bets.length === 0 ? (
-                    <div className="empty-state">
-                      <h2>No bets yet</h2>
-                      <p>Your active and settled bets will appear here.</p>
-                    </div>
-                  ) : (
-                    <div className="bet-list">
-                      {currentDashboard.bets.map((bet) => {
-                        const betNet = calculateBetNet(bet.status, bet.stake, bet.payout)
-                        return (
-                          <article className="bet-row" key={bet.id}>
-                            <div className="bet-row-main">
-                              <div>
-                                <span className={`bet-status ${bet.status}`}>
-                                  {getBetStatusLabel(bet.status)}
-                                </span>
-                                <h3>{bet.bet_legs.length === 1 ? 'Single selection' : `${bet.bet_legs.length}-selection parlay`}</h3>
-                              </div>
-                              <span className="bet-placed-at">
-                                {new Date(bet.placed_at).toLocaleDateString()}
-                              </span>
-                            </div>
-                            <ul className="bet-leg-history">
-                              {bet.bet_legs.map((leg) => {
-                                const event = leg.market?.event
-                                const marketName = leg.market?.name ?? 'Market unavailable'
-                                const marketDetails = leg.market ? getMarketDetails(leg.market) : ''
-                                const selectionLabel = leg.outcome && leg.market
-                                  ? getOutcomeDisplayLabel(leg.outcome, leg.market)
-                                  : 'Outcome unavailable'
-                                return (
-                                  <li key={leg.id}>
-                                    <div>
-                                      <strong>
-                                        {event
-                                          ? getMatchupText(event)
-                                          : 'Event unavailable'}
-                                      </strong>
-                                      <span>
-                                        {event ? `${event.sport} · ` : ''}
-                                        {marketName}
-                                        {marketDetails ? ` · ${marketDetails}` : ''}
-                                        {` · ${selectionLabel}`}
-                                        {leg.outcome?.result && leg.outcome.result !== 'pending'
-                                          ? ` · ${leg.outcome.result.toUpperCase()}`
-                                          : ''}
-                                      </span>
-                                    </div>
-                                    <span className="locked-odds">
-                                      Locked {formatOdds(Number(leg.odds_at_placement))}
-                                    </span>
-                                  </li>
-                                )
-                              })}
-                            </ul>
-                            <div className="bet-row-details">
-                              <span>Wager <strong>{formatCurrency(bet.stake)}</strong></span>
-                              {bet.payout !== null && (
-                                <>
-                                  <span>Returned <strong>{formatCurrency(bet.payout)}</strong></span>
-                                  <span className={betNet !== null && betNet < 0 ? 'negative' : 'positive'}>
-                                    Net <strong>{formatSignedCurrency(betNet ?? 0)}</strong>
-                                  </span>
-                                </>
-                              )}
-                            </div>
-                          </article>
-                        )
-                      })}
-                    </div>
-                  )}
-                </section>
-                )}
               </>
             )}
           </section>

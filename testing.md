@@ -6,61 +6,15 @@ Conduct a comprehensive review and testing process of the existing SmartDice app
 
 Testing must focus on the following priorities:
 
-1. **Last Login Feature:** Verify that login history is recorded, retrieved, and displayed accurately.
-2. **Bet Lifecycle and Data Flow:** Verify that bets are successfully created, received, stored, processed, and returned to the correct users after event results are available.
-3. **Security and Application Integrity:** Test all relevant functionality against the requirements outlined in `security.md`.
-4. **User Playability:** Ensure that the application is intuitive, responsive, and usable throughout the entire betting experience.
+1. **Bet Lifecycle and Data Flow:** Verify that bets are successfully created, received, stored, processed, and returned to the correct users after event results are available.
+2. **Security and Application Integrity:** Test all relevant functionality against the requirements outlined in `security.md`.
+3. **User Playability:** Ensure that the application is intuitive, responsive, and usable throughout the entire betting experience.
 
 Do not rebuild existing features or unnecessarily change the application's architecture. First inspect the existing codebase, database structure, API routes, authentication system, and application flow. Work within the established architecture.
 
 ---
 
-## 2. Priority One — Last Login Verification
-
-Verify that the Last Login feature accurately records and displays the user's previous login activity.
-
-### A. Login Recording
-
-Test the following variables:
-
-- [ ] A login event is recorded whenever a user successfully authenticates.
-- [ ] Failed login attempts do not incorrectly register as successful logins.
-- [ ] Login timestamps are stored accurately.
-- [ ] Timestamps use a consistent timezone and display correctly to the user.
-- [ ] Multiple logins create separate historical records rather than overwriting unrelated history.
-- [ ] Login records are associated with the correct user account.
-- [ ] Logging out and logging back in creates the appropriate new login record.
-- [ ] Refreshing the application does not create duplicate login records.
-- [ ] Session expiration and reauthentication behave consistently.
-
-### B. Last Login Display
-
-- [ ] The feature displays the previous login rather than the current login.
-- [ ] The displayed information belongs to the authenticated user.
-- [ ] The correct date and time are displayed.
-- [ ] The display updates appropriately after a new login.
-- [ ] The feature correctly handles users with no previous login history.
-- [ ] The feature correctly handles users with only one recorded login.
-- [ ] Login history does not display another user's information.
-- [ ] The interface does not display stale or cached login information.
-- [ ] The feature works after refreshing the page.
-- [ ] The feature works across separate browsing sessions.
-
-### C. Multi-User and Session Testing
-
-Test with multiple accounts and different login scenarios.
-
-- [ ] User A's login history remains separate from User B's.
-- [ ] Logging into one account does not expose another account's login history.
-- [ ] Switching accounts updates the Last Login display correctly.
-- [ ] Simultaneous sessions do not cause login history to become inconsistent.
-- [ ] A user cannot manually manipulate requests to retrieve another user's login information.
-
-**Expected Result:** The Last Login feature consistently displays the authenticated user's actual previous successful login, with accurate timestamps and no cross-account data exposure.
-
----
-
-## 3. Priority Two — Bet Lifecycle and Data Flow
+## 2. Priority One — Bet Lifecycle and Data Flow
 
 Test the complete lifecycle of a bet, beginning with bet creation and ending with the final result being returned to the correct user.
 
@@ -123,6 +77,17 @@ Verify that completed event results are correctly matched to submitted bets.
 - [ ] Postponed, canceled, and suspended events are handled appropriately.
 - [ ] Repeated result updates do not settle the same bet multiple times.
 - [ ] Correct settlement status is stored in the database.
+- [ ] A user-requested manual result update (for example, at midnight
+  or 8:00 AM Eastern after results are published) uses the existing
+  events, markets, outcomes, bets, and wallet lifecycle.
+- [ ] Manual result entry is operator-triggered, not assumed to run on
+  a timer; no result update occurs before verified final data is given.
+- [ ] Ambiguous event/market matches and missing player statistics are
+  left pending until clarified.
+- [ ] Outcomes are finalized before the event is marked complete, so
+  the existing database settlement triggers run exactly once.
+- [ ] The user-facing balance reflects the appropriate payout, loss,
+  or full-stake void refund without any direct bet or wallet write.
 
 ### E. Returning Results to Users
 
@@ -162,7 +127,7 @@ All balances are simulated and must remain internally consistent.
 
 ---
 
-## 4. Priority Three — Security.md Compliance
+## 3. Priority Two — Security.md Compliance
 
 Read and use the existing `security.md` file as a required testing reference.
 
@@ -203,7 +168,7 @@ Do not replace, ignore, or contradict its existing requirements. Convert its app
 
 ---
 
-## 5. Priority Four — Overall User Playability
+## 4. Priority Three — Overall User Playability
 
 Test the application from the perspective of a normal user completing the entire betting experience.
 
@@ -240,28 +205,11 @@ Test the application from the perspective of a normal user completing the entire
 
 ---
 
-## 6. Required Testing Scenarios
+## 5. Required Testing Scenarios
 
 Run the following end-to-end scenarios using test accounts and controlled test data.
 
-### Scenario 1 — First-Time User
-
-1. Create a new test account.
-2. Log in for the first time.
-3. Verify that no previous login is incorrectly displayed.
-4. Log out.
-5. Log in again.
-6. Verify that the previous login is now displayed accurately.
-
-### Scenario 2 — Returning User
-
-1. Log in using an existing test account with login history.
-2. Verify that the Last Login feature displays the previous successful login.
-3. Log out and log back in.
-4. Verify that the displayed previous login updates appropriately.
-5. Refresh the page and verify that the information remains accurate.
-
-### Scenario 3 — Complete Personal Bet Lifecycle
+### Scenario 1 — Complete Personal Bet Lifecycle
 
 1. Log into a test account.
 2. Navigate to Personal Betting.
@@ -277,9 +225,9 @@ Run the following end-to-end scenarios using test accounts and controlled test d
 12. Verify that the user's balance and progress information update.
 13. Refresh the application and confirm that all information persists.
 
-### Scenario 4 — Complete Fantasy League Bet Lifecycle
+### Scenario 2 — Complete Fantasy League Bet Lifecycle
 
-Repeat Scenario 3 using Fantasy League Betting.
+Repeat Scenario 1 using Fantasy League Betting.
 
 Verify that:
 - The bet is associated with the correct league and user.
@@ -288,7 +236,7 @@ Verify that:
 - Personal Betting balances remain unchanged.
 - Results are returned to the appropriate league participants according to the existing rules.
 
-### Scenario 5 — Multiple Users
+### Scenario 3 — Multiple Users
 
 1. Create at least two test accounts.
 2. Submit different bets from each account.
@@ -298,7 +246,7 @@ Verify that:
 6. Attempt unauthorized access to the other account's records.
 7. Confirm that access is rejected.
 
-### Scenario 6 — Duplicate and Failed Requests
+### Scenario 4 — Duplicate and Failed Requests
 
 1. Submit a bet normally.
 2. Simulate a repeated submission.
@@ -308,9 +256,18 @@ Verify that:
 6. Retry the operation.
 7. Verify that the application recovers without creating inconsistent records.
 
+### Scenario 5 — User-Requested Manual Results Update
+
+1. Use a controlled non-production account and event to place a test bet through the existing RPC.
+2. Provide the exact event, final result, and requested update time (for example, “8 AM EST score update”) to the authorized operator. A request phrase does not schedule an automatic job.
+3. Verify that the operator matches the existing event and market and confirms final scores or player statistics. Do not proceed with ambiguous or incomplete input.
+4. Apply final market outcomes through trusted database access, then mark the event completed; do not edit `public.bets` or wallet balances directly.
+5. Verify the settlement trigger updates the correct bet and personal or league wallet, including the full-stake refund for a void/cancelled event.
+6. Repeat the same result update and verify no duplicate payout occurs; confirm finalized outcomes cannot be rewritten.
+
 ---
 
-## 7. Testing and Reporting Requirements
+## 6. Testing and Reporting Requirements
 
 For every test, record:
 
@@ -334,20 +291,19 @@ Do not mark a feature as passing merely because its frontend appears to work. Ve
 
 ---
 
-## 8. Implementation Instructions for the Coding Agent
+## 7. Implementation Instructions for the Coding Agent
 
 Follow this execution order:
 
 1. Inspect the existing project structure and identify the frontend, backend, authentication, database, and relevant API routes.
 2. Read `security.md` completely and extract its applicable testing requirements.
-3. Identify the existing Last Login implementation and trace its data flow.
-4. Identify the complete bet lifecycle and trace each step from frontend submission to backend storage and final result delivery.
-5. Create a testing plan based on the requirements in this document and `security.md`.
-6. Execute the tests using controlled test accounts, mock events, and simulated results where appropriate.
-7. Identify the root cause of each failure before changing code.
-8. Fix confirmed issues while preserving existing architecture and functionality.
-9. Retest all affected features after implementing fixes.
-10. Run regression tests to ensure unrelated features have not been broken.
+3. Identify the complete bet lifecycle and trace each step from frontend submission to backend storage and final result delivery.
+4. Create a testing plan based on the requirements in this document and `security.md`.
+5. Execute the tests using controlled test accounts, mock events, and simulated results where appropriate.
+6. Identify the root cause of each failure before changing code.
+7. Fix confirmed issues while preserving existing architecture and functionality.
+8. Retest all affected features after implementing fixes.
+9. Run regression tests to ensure unrelated features have not been broken.
 
 ### Restrictions
 
@@ -367,15 +323,14 @@ Follow this execution order:
 Produce a testing report named `testing-report.md` containing:
 
 1. Executive summary of application health.
-2. Test results for Last Login functionality.
-3. Test results for the complete bet lifecycle.
-4. Security compliance results against `security.md`.
-5. User playability and navigation results.
-6. Failed and blocked test cases.
-7. Root causes of identified problems.
-8. Changes made to resolve problems.
-9. Regression testing results.
-10. Remaining issues and recommended next steps.
+2. Test results for the complete bet lifecycle.
+3. Security compliance results against `security.md`.
+4. User playability and navigation results.
+5. Failed and blocked test cases.
+6. Root causes of identified problems.
+7. Changes made to resolve problems.
+8. Regression testing results.
+9. Remaining issues and recommended next steps.
 
 Include a final summary of whether the application is ready for further development, requires additional fixes, or is not currently functioning reliably.
 

@@ -1186,8 +1186,38 @@
   font-size: 10px;
 }
 
-.last-login-panel,
-.calendar-panel,
+.wallet-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 24px;
+  padding: 13px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.wallet-overview div {
+  display: grid;
+  gap: 4px;
+}
+
+.wallet-overview div span {
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.wallet-overview div strong {
+  color: var(--text-strong);
+  font-size: 17px;
+}
+
+.wallet-overview-note {
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
 .fantasy-page {
   margin: 0 0 35px;
   padding: 21px;
@@ -1196,11 +1226,6 @@
   background: var(--panel);
 }
 
-.last-login-panel .empty-state {
-  min-height: 150px;
-}
-
-.calendar-toolbar,
 .league-heading-row {
   display: flex;
   align-items: center;
@@ -1209,111 +1234,17 @@
   margin-bottom: 18px;
 }
 
-.calendar-toolbar h2,
 .league-heading-row h3 {
   margin: 0;
   color: var(--text-strong);
   font-size: 18px;
 }
 
-.calendar-toolbar .muted,
 .league-heading-row .muted {
   max-width: 600px;
   margin: 8px 0 0;
   font-size: 11px;
   line-height: 1.5;
-}
-
-.calendar-month-controls {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--text-strong);
-  white-space: nowrap;
-}
-
-.calendar-month-controls .button {
-  min-width: 38px;
-  padding: 0 10px;
-}
-
-.calendar-summary {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 14px;
-  padding: 12px 14px;
-  border-radius: 9px;
-  color: var(--text-muted);
-  background: #151b17;
-  font-size: 11px;
-}
-
-.calendar-summary strong {
-  font-size: 15px;
-}
-
-.calendar-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.calendar-weekday {
-  padding: 8px 4px;
-  color: #7f8a82;
-  font-size: 10px;
-  text-align: center;
-}
-
-.calendar-day {
-  min-width: 0;
-  min-height: 76px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 9px;
-  padding: 9px;
-  border: 1px solid #303a33;
-  border-radius: 8px;
-  color: var(--text-muted);
-  background: #151b17;
-  text-align: left;
-}
-
-.calendar-day.empty {
-  border-color: transparent;
-  background: transparent;
-}
-
-.calendar-day:not(.empty):hover,
-.calendar-day.selected {
-  border-color: var(--accent);
-}
-
-.calendar-day.positive strong {
-  color: var(--accent);
-}
-
-.calendar-day.negative strong {
-  color: #ff9a92;
-}
-
-.calendar-day.neutral strong {
-  color: #c1c9c4;
-}
-
-.calendar-day strong {
-  overflow: hidden;
-  max-width: 100%;
-  font-size: 10px;
-  text-overflow: ellipsis;
-}
-
-.calendar-selected-result {
-  margin: 14px 0 0;
-  color: var(--text-muted);
-  font-size: 11px;
 }
 
 .fantasy-forms {
@@ -1487,30 +1418,13 @@
     font-size: 10px;
   }
 
-  .last-login-panel,
-  .calendar-panel,
   .fantasy-page {
     padding: 14px;
   }
 
-  .calendar-toolbar,
   .league-heading-row {
     align-items: flex-start;
     flex-direction: column;
-  }
-
-  .calendar-month-controls {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .calendar-day {
-    min-height: 58px;
-    padding: 6px;
-  }
-
-  .calendar-day strong {
-    font-size: 8px;
   }
 
   .standing-row {
@@ -1588,12 +1502,10 @@
   color: var(--accent);
 }
 
-.home-quick-links,
 .progress-shortcuts {
   margin: 0 0 42px;
 }
 
-.home-quick-links h2,
 .progress-shortcuts h2 {
   margin: 0;
   color: var(--text-strong);
@@ -1602,13 +1514,9 @@
 
 .quick-link-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 11px;
   margin-top: 14px;
-}
-
-.progress-shortcuts .quick-link-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .quick-link-card {
@@ -1820,14 +1728,10 @@
     grid-template-columns: 1fr;
   }
 
-  .progress-shortcuts .quick-link-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 480px) {
-  .quick-link-grid,
-  .progress-shortcuts .quick-link-grid {
+  .quick-link-grid {
     grid-template-columns: 1fr;
   }
 

@@ -5,7 +5,6 @@ import {
   MAX_SIMULATED_PAYOUT,
   calculateBetNet,
   calculateCombinedOdds,
-  calculateDailyNet,
   calculateParlayPayout,
   calculatePerformance,
   isBettingWindowOpen,
@@ -100,19 +99,6 @@ test('voided slips have zero net and unsettled slips have no realized net', () =
   assert.equal(calculateBetNet('pending', 25, null), null)
   assert.equal(calculateBetNet('won', 25, 48.75), 23.75)
   assert.equal(calculateBetNet('lost', 25, 0), -25)
-})
-
-test('calendar totals include settled results only and keep voids at zero', () => {
-  assert.deepEqual(calculateDailyNet([
-    { status: 'won', stake: 10, payout: 19.5, settledAt: '2026-12-04T10:00:00.000Z' },
-    { status: 'lost', stake: 5, payout: 0, settledAt: '2026-12-04T18:00:00.000Z' },
-    { status: 'void', stake: 12, payout: 12, settledAt: '2026-12-05T00:00:00.000Z' },
-    { status: 'pending', stake: 8, payout: null, settledAt: null },
-    { status: 'won', stake: 8, payout: 16, settledAt: 'invalid' },
-  ]), {
-    '2026-12-04': 4.5,
-    '2026-12-05': 0,
-  })
 })
 
 test('wager window includes exactly seven days and excludes later or started events', () => {

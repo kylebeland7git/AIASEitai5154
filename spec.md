@@ -46,8 +46,6 @@ SmartDice
 │   ├── Active Bets
 │   ├── Bet History
 │   ├── Daily Shuffle
-│   └── Personal Betting Calendar
-│
 ├── Fantasy League
 │   ├── League Dashboard
 │   ├── My Leagues
@@ -56,8 +54,6 @@ SmartDice
 │   ├── League Standings
 │   ├── League Bet Catalog / Bet Slip
 │   └── League Activity and History
-│
-├── Previous Session Results
 └── Account / Settings
 The exact route names may follow the existing project's conventions. The
 important requirement is that Personal Betting and Fantasy League have
@@ -73,8 +69,7 @@ It must:
   prominent destinations.
 - Show a concise overview for each destination without combining their
   financial or performance data.
-- Provide shortcuts to supporting features, including Daily Shuffle,
-  Previous Session Results, Betting Calendar, and bet browsing.
+- Provide shortcuts to Daily Shuffle and bet browsing.
 - Make it easy to return Home from any feature page.
 - Avoid duplicating the full functionality of the Personal Betting or
   Fantasy League dashboards.
@@ -179,7 +174,6 @@ Home
       → Active Bets
       → Bet History
       → Daily Shuffle
-      → Betting Calendar
 The Personal Betting dashboard should prioritize:
 - Available personal balance.
 - All-time net earnings/losses.
@@ -187,7 +181,7 @@ The Personal Betting dashboard should prioritize:
   calculation.
 - Active bet count.
 - Recent personal bets.
-- Shortcuts to browse events, view active bets, and open the calendar.
+- Clear access to browse events and review personal bet activity.
 4.2 Fantasy League flow
 Home
   → Fantasy League
@@ -226,28 +220,7 @@ Daily Shuffle should be accessible from Home and Personal Betting.
   Personal Betting flow or another supported context.
 - Do not let a Daily Shuffle selection bypass normal wager, balance,
   event-window, or database validation.
-4.4 Previous Login Results
-Previous Login Results should be accessible from Home.
-- Show settled results since the previous successful login.
-- Display the previous login timestamp in Eastern Time.
-- Include only the signed-in user's eligible personal results unless a
-  separate league-results view is explicitly provided.
-- Clearly label the date range and time zone.
-- Do not count pending bets as wins or losses.
-- Avoid exposing login/session details to other users.
-4.5 Betting Calendar
-The Personal Betting Calendar should be accessible from Home and
-Personal Betting.
-- Group settled personal net results by date using the existing
-  settlement-date convention.
-- Exclude pending bets from realized performance.
-- Treat voided/refunded bets as zero net.
-- Provide a way to select a date and inspect the corresponding bets.
-- Label the time zone/date convention clearly.
-If league calendar reporting is added, it must be clearly separated from
-the personal calendar and must use only the selected league's eligible
-activity.
-4.6 Event catalog and bet slip
+4.4 Event catalog and bet slip
 - For the active date, show exactly six curated feature bets and no other
   dates; label the date in Eastern Time. Every feature must resolve
   to its scheduled event, market, and supplied priced outcome in the
@@ -287,6 +260,16 @@ existing betting rules.
   by trusted database logic.
 - Bet submission must continue to use the existing Supabase RPC
   workflow and its duplicate-request protections.
+- Final outcomes may be manually supplied by the project owner when
+  results are published, at a requested time such as midnight or 8:00
+  AM Eastern. This is an on-demand update, not a scheduled job.
+- A trusted operator must verify the exact event, market, final score,
+  and player statistic where applicable, then set market outcomes
+  before completing the event. Existing database triggers settle slips
+  and credit the matching personal or league wallet.
+- Incomplete or ambiguous input remains unsettled until clarified.
+  Finalized outcomes are immutable; no browser-side bet, result, or
+  balance writes are allowed.
 The interface must communicate rejected or unavailable actions clearly,
 but client-side checks must never replace database enforcement.
 6. Visual and Interaction Design Direction
@@ -354,8 +337,7 @@ The user should always be able to identify:
   betting environments.
 - Mobile: stack panels, use compact navigation, and keep bet-slip
   review and confirmation usable.
-- Avoid horizontal overflow in tables, standings, market lists, and
-  calendar views.
+- Avoid horizontal overflow in standings, market lists, and bet history.
 7. Navigation and Context Safety
 The application must make betting context explicit throughout
 navigation.
@@ -410,15 +392,12 @@ src/
 │   ├── dashboard/
 │   ├── betting/
 │   ├── fantasy/
-│   ├── calendar/
 │   └── ui/
 ├── features/
 │   ├── home/
 │   ├── personal-betting/
 │   ├── fantasy-leagues/
 │   ├── daily-shuffle/
-│   ├── previous-session/
-│   └── betting-calendar/
 ├── hooks/
 ├── lib/
 │   ├── supabase/
@@ -456,9 +435,10 @@ Feature behavior
 - [ ] Existing event catalog and available markets remain functional.
 - [ ] Existing bet slip and settlement rules remain intact.
 - [ ] Daily Shuffle uses real catalog entries and priced markets only.
-- [ ] Previous Session Results uses the correct user's eligible
-  results.
-- [ ] Personal calendar uses settled personal results only.
+- [ ] Personal bet activity shows only personal bets and the matching
+  personal balance.
+- [ ] Fantasy league activity shows only bets for the selected league
+  and the matching fantasy balance.
 - [ ] League standings count only eligible bets associated with that
   league.
 Visual quality
@@ -506,7 +486,7 @@ Work incrementally. Do not rewrite the whole application in one pass.
    - Add supporting feature shortcuts.
 5. Refine Personal Betting
    - Organize its dashboard, catalog, bet slip, active bets, history,
-     Daily Shuffle, and calendar.
+     and Daily Shuffle.
    - Ensure every displayed metric uses personal-only data and the
      personal balance.
 6. Refine Fantasy League
