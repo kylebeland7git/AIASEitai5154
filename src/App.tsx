@@ -13,6 +13,10 @@ import {
   type BettingTotals,
   type BetStatus,
 } from './lib/bettingMath'
+import {
+  getFantasyWalletBalance,
+  type FantasyWalletBalance,
+} from './lib/bettingContext'
 import { supabase } from './lib/supabase'
 import './App.css'
 
@@ -306,6 +310,7 @@ function App() {
   const [password, setPassword] = useState('')
   const [authError, setAuthError] = useState('')
   const [authMessage, setAuthMessage] = useState('')
+  const [pendingVerificationEmail, setPendingVerificationEmail] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [dashboard, setDashboard] = useState<DashboardData | null>(null)
   const [selectedOutcomeByMarket, setSelectedOutcomeByMarket] = useState<Record<string, string>>({})
@@ -315,6 +320,7 @@ function App() {
   const [betMessage, setBetMessage] = useState('')
   const [leagues, setLeagues] = useState<FantasyLeague[]>([])
   const [selectedLeagueId, setSelectedLeagueId] = useState('')
+  const [fantasyWallet, setFantasyWallet] = useState<FantasyWalletBalance | null>(null)
   const [leagueStandings, setLeagueStandings] = useState<FantasyStanding[]>([])
   const [leagueError, setLeagueError] = useState('')
   const [leagueMessage, setLeagueMessage] = useState('')
@@ -346,6 +352,9 @@ function App() {
     ? calculatePerformance(currentDashboard.summary)
     : null
   const selectedLeague = leagues.find((league) => league.id === selectedLeagueId) ?? null
+  const availableBalance = selectedLeagueId
+    ? getFantasyWalletBalance(selectedLeagueId, fantasyWallet)
+    : currentDashboard?.summary.balance ?? 0
   const settledDailyNet = calculateDailyNet(currentDashboard?.bets.map((bet) => ({
     status: bet.status,
     stake: Number(bet.stake),
@@ -386,6 +395,11 @@ function App() {
 
   function navigateTo(page: AppPage) {
     window.history.pushState({}, '', pagePaths[page])
+    if (page === 'bet' || page === 'shuffle') {
+      setSelectedLeagueId('')
+      setSelectedOutcomeByMarket({})
+      setStakeInput('')
+    }
     setActivePage(page)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -418,6 +432,7 @@ function App() {
               'id, stake, status, payout, placed_at, settled_at, bet_legs(id, market_id, odds_at_placement, market:event_markets!bet_legs_market_id_fkey(market_type, name, period, player_name, stat_type, line_value, event:events!event_markets_event_id_fkey(id, sport, league, home_team, away_team, starts_at, status)), outcome:market_outcomes!bet_legs_outcome_market_fkey(outcome_key, label, line_value, result))',
             )
             .eq('user_id', userId)
+            .is('league_id', null)
             .order('placed_at', { ascending: false })
             .order('id', { ascending: false })
             .range(offset, offset + 999)
@@ -496,13 +511,73 @@ function App() {
     )
   }, [userId])
 
+  const loadFantasyWallet = useCallback(async (leagueId: string) => {
+    if (!userId) return null
+
+    const { data, error } = await supabase
+      .from('fantasy_league_wallets')
+      .select('balance')
+      .eq('league_id', leagueId)
+      .eq('user_id', userId)
+      .maybeSingle()
+    if (error) throw new Error(error.message)
+    if (!data) throw new Error('Your fantasy wallet is unavailable for this league.')
+
+    const balance = Number(data.balance)
+    if (!Number.isFinite(balance)) {
+      throw new Error('The fantasy wallet returned an invalid balance.')
+    }
+
+    const wallet = { leagueId, balance }
+    setFantasyWallet(wallet)
+    return wallet
+  }, [userId])
+
+  useEffect(() => {
+    if (!userId || !selectedLeagueId) {
+      setFantasyWallet(null)
+      return
+    }
+
+    let isCurrent = true
+    const refreshWallet = async () => {
+      try {
+        await loadFantasyWallet(selectedLeagueId)
+        if (isCurrent) setLeagueError('')
+      } catch (error: unknown) {
+        if (isCurrent) {
+          setFantasyWallet((current) =>
+            current?.leagueId === selectedLeagueId ? null : current,
+          )
+          setLeagueError(getErrorMessage(error))
+        }
+      }
+    }
+
+    void refreshWallet()
+    const timer = window.setInterval(() => void refreshWallet(), 30_000)
+
+    return () => {
+      isCurrent = false
+      window.clearInterval(timer)
+    }
+  }, [userId, selectedLeagueId, loadFantasyWallet])
+
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60_000)
     return () => window.clearInterval(timer)
   }, [])
 
   useEffect(() => {
-    const handlePopState = () => setActivePage(getPageFromPath(window.location.pathname))
+    const handlePopState = () => {
+      const page = getPageFromPath(window.location.pathname)
+      if (page === 'bet' || page === 'shuffle') {
+        setSelectedLeagueId('')
+        setSelectedOutcomeByMarket({})
+        setStakeInput('')
+      }
+      setActivePage(page)
+    }
     window.addEventListener('popstate', handlePopState)
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
@@ -529,12 +604,43 @@ function App() {
 
   useEffect(() => {
     let isMounted = true
+    let isClearingUnverifiedSession = false
+    const acceptSession = (nextSession: Session | null) => {
+      if (!isMounted) return
+      if (!nextSession) {
+        setSession(null)
+        return
+      }
+      if (!nextSession.user.email_confirmed_at) {
+        setSession(null)
+        setPendingVerificationEmail(nextSession.user.email ?? '')
+        setAuthMessage('Confirm your email before signing in. Check your inbox or resend the confirmation link.')
+        if (isClearingUnverifiedSession) return
+
+        isClearingUnverifiedSession = true
+        window.setTimeout(() => {
+          void supabase.auth.signOut({ scope: 'local' })
+            .then(({ error }) => {
+              if (isMounted && error) setAuthError(error.message)
+            })
+            .catch((error: unknown) => {
+              if (isMounted) setAuthError(getErrorMessage(error))
+            })
+            .finally(() => {
+              isClearingUnverifiedSession = false
+            })
+        }, 0)
+        return
+      }
+
+      setPendingVerificationEmail('')
+      setSession(nextSession)
+    }
+
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (isMounted) {
-        setSession(nextSession)
-      }
+      acceptSession(nextSession)
     })
 
     void supabase.auth
@@ -542,7 +648,7 @@ function App() {
       .then(({ data, error }) => {
         if (!isMounted) return
         if (error) setAuthError(error.message)
-        else setSession(data.session)
+        else acceptSession(data.session)
         setIsCheckingSession(false)
       })
       .catch((error: unknown) => {
@@ -666,7 +772,8 @@ function App() {
       || !selectionsOpen
       || !Number.isFinite(stake)
       || stake < 1
-      || stake > Math.min(currentDashboard?.summary.balance ?? 0, 1000)
+      || availableBalance === null
+      || stake > Math.min(availableBalance, 1000)
     ) {
       setBetError('Choose 1 to 10 open outcomes within the seven-day window and enter a wager within your balance, from $1.00 to $1,000.00.')
       return
@@ -690,6 +797,7 @@ function App() {
     setIsSubmittingBet(true)
 
     try {
+      const placedLeagueId = selectedLeagueId
       const { error } = selectedLeagueId
         ? await supabase.rpc('place_simulated_league_bet', {
           p_selections: outcomeIds.map((outcome_id) => ({ outcome_id })),
@@ -710,6 +818,11 @@ function App() {
       setStakeInput('')
       setBetMessage(`Bet slip placed with ${selectedLegs.length} ${selectedLegs.length === 1 ? 'selection' : 'selections'}. The odds are locked at the price accepted.`)
       await loadDashboard(false)
+      if (placedLeagueId) {
+        void loadFantasyWallet(placedLeagueId).catch((walletError: unknown) => {
+          setLeagueError(getErrorMessage(walletError))
+        })
+      }
     } catch (error: unknown) {
       setBetError(getErrorMessage(error))
     } finally {
@@ -781,9 +894,10 @@ function App() {
     setIsSubmitting(true)
 
     try {
+      const normalizedEmail = email.trim()
       if (authMode === 'signup') {
         const { data, error } = await supabase.auth.signUp({
-          email: email.trim(),
+          email: normalizedEmail,
           password,
           options: {
             emailRedirectTo: window.location.origin,
@@ -792,24 +906,58 @@ function App() {
 
         if (error) {
           setAuthError(error.message)
-        } else if (data.session) {
+        } else if (data.session?.user.email_confirmed_at) {
           setSession(data.session)
+          setPendingVerificationEmail('')
           setAuthMessage('Your account is ready.')
         } else {
+          setSession(null)
+          setPendingVerificationEmail(normalizedEmail)
           setAuthMessage('Account created. Check your email to confirm it, then sign in.')
         }
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
+          email: normalizedEmail,
           password,
         })
 
         if (error) {
           setAuthError(error.message)
+          if (error.code === 'email_not_confirmed') {
+            setPendingVerificationEmail(normalizedEmail)
+          }
+        } else if (!data.user.email_confirmed_at) {
+          setSession(null)
+          setPendingVerificationEmail(normalizedEmail)
+          setAuthMessage('Confirm your email before signing in. Check your inbox or resend the confirmation link.')
         } else {
           setSession(data.session)
+          setPendingVerificationEmail('')
         }
       }
+    } catch (error: unknown) {
+      setAuthError(getErrorMessage(error))
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  async function handleResendVerification() {
+    if (!pendingVerificationEmail) return
+    setAuthError('')
+    setAuthMessage('')
+    setIsSubmitting(true)
+
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: pendingVerificationEmail,
+        options: {
+          emailRedirectTo: window.location.origin,
+        },
+      })
+      if (error) throw new Error(error.message)
+      setAuthMessage('If confirmation is needed, a new link has been sent.')
     } catch (error: unknown) {
       setAuthError(getErrorMessage(error))
     } finally {
@@ -970,6 +1118,16 @@ function App() {
                         ? 'Sign in'
                         : 'Create account'}
                   </button>
+                  {pendingVerificationEmail && (
+                    <button
+                      className="button button-quiet"
+                      disabled={isSubmitting}
+                      onClick={() => void handleResendVerification()}
+                      type="button"
+                    >
+                      Resend confirmation email
+                    </button>
+                  )}
                 </form>
 
                 <p className="auth-footnote">
@@ -1028,7 +1186,7 @@ function App() {
                     <h2 id="performance-title">Your performance</h2>
                     <div className="stats-grid">
                       <article className="stat-card balance-stat">
-                        <span>Simulated balance</span>
+                        <span>Personal practice balance</span>
                         <strong>{formatCurrency(performance.balance)}</strong>
                         <small>Available for new wagers</small>
                       </article>
@@ -1145,12 +1303,13 @@ function App() {
                           <option key={league.id} value={league.id}>{league.name}</option>
                         ))}
                       </select>
-                      {selectedLeague && (
-                        <span>
-                          {selectedLeague.max_bets_per_day} bets per day · {selectedLeague.sport === 'all' ? 'All sports' : selectedLeague.sport}
-                          {selectedLeague.league === 'all' ? '' : ` · ${selectedLeague.league}`}
-                        </span>
-                      )}
+                      <span>
+                        {selectedLeagueId
+                          ? `${selectedLeague ? `${selectedLeague.max_bets_per_day} bets per day · ` : ''}Fantasy balance: ${
+                            availableBalance === null ? 'Loading…' : formatCurrency(availableBalance)
+                          }`
+                          : `Personal balance: ${formatCurrency(currentDashboard.summary.balance)}`}
+                      </span>
                     </div>
                   )}
 
@@ -1289,7 +1448,12 @@ function App() {
                       <div>
                         <h2 id="bet-slip-title">Bet slip</h2>
                         <p className="muted">
-                          Add up to 10 selections. One selection per market; canceled legs refund the full stake.
+                          {selectedLeagueId
+                            ? `Fantasy league bet${selectedLeague ? ` · ${selectedLeague.name}` : ''} · ${
+                              availableBalance === null ? 'Loading fantasy balance…' : `${formatCurrency(availableBalance)} available`
+                            }`
+                            : `Personal practice bet · ${formatCurrency(currentDashboard.summary.balance)} available`}
+                          {' · '}Add up to 10 selections, one per market. Canceled legs refund the full stake.
                         </p>
                       </div>
                     </div>
@@ -1329,7 +1493,7 @@ function App() {
                         <label htmlFor="slip-stake">Simulated wager</label>
                         <input
                           id="slip-stake"
-                          max={Math.min(currentDashboard.summary.balance, 1000)}
+                          max={availableBalance === null ? undefined : Math.min(availableBalance, 1000)}
                           min="1"
                           onChange={(changeEvent) => {
                             setBetError('')
@@ -1350,7 +1514,8 @@ function App() {
                           const potentialPayout =
                             Number.isFinite(stake)
                             && stake >= 1
-                            && stake <= Math.min(currentDashboard.summary.balance, 1000)
+                            && availableBalance !== null
+                            && stake <= Math.min(availableBalance, 1000)
                               ? calculateParlayPayout(
                                 stake,
                                 selectedLegs.map((leg) => Number(leg.outcome.odds)),
@@ -1598,6 +1763,11 @@ function App() {
                                 {selectedLeague.sport === 'all' ? 'All sports' : selectedLeague.sport}
                                 {selectedLeague.league === 'all' ? '' : ` · ${selectedLeague.league}`}
                                 {' · '}{selectedLeague.max_bets_per_day} bets/day · {selectedLeague.season_mode.replaceAll('_', ' ')}
+                              </span>
+                              <span>
+                                Fantasy balance: {availableBalance === null
+                                  ? 'Loading…'
+                                  : formatCurrency(availableBalance)}
                               </span>
                             </div>
                             <code>{selectedLeague.invite_code}</code>

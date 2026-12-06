@@ -328,6 +328,7 @@ Focused checks for this slice:
 
 ```powershell
 node --experimental-strip-types --test tests/bettingMath.test.ts
+node --experimental-strip-types --test tests/bettingContext.test.ts
 node --experimental-strip-types --test tests/oddsFeed.test.ts
 npm run build
 npm run lint
@@ -339,9 +340,17 @@ The signed-in home page shows all-time and rolling seven-day performance, a simu
 
 The last-login page compares settled results since the previous visit on a different local calendar day. Its visit marker is private to the signed-in user and stored in that browser's local storage. The calendar groups settled net by UTC settlement date; pending slips are excluded and voids contribute zero.
 
-Fantasy leagues are created and joined with a shareable invite code. The creator selects a sport/competition, a daily bet limit (1–50), and an all-time, full-season, calendar-month, or rolling-30-day standings period. Only league-tagged practice bets count toward standings. The database checks membership, sport/competition, and daily limits when associating a bet with a league.
+Fantasy leagues are created and joined with a shareable invite code. The creator selects a sport/competition, a daily bet limit (1–50), and an all-time, full-season, calendar-month, or rolling-30-day standings period. Only league-tagged practice bets count toward standings. Personal bets use the personal wallet; each user has a separate persistent $1,000 starting wallet for each league. The database checks membership, sport/competition, daily limits, and the selected wallet when placing a league bet.
 
-Apply `supabase/migrations/20261206100000_add_fantasy_leagues.sql` after the market/parlay migration to enable fantasy leagues. Creating a league requires at least one signed-in member; other players join by entering its invite code.
+Apply `supabase/migrations/20261206100000_add_fantasy_leagues.sql` after the market/parlay migration, then `supabase/migrations/20261208100000_add_fantasy_league_wallets.sql` to add isolated fantasy wallets. Creating a league requires at least one signed-in member; other players join by entering its invite code. The wallet migration has been applied to the currently connected hosted Supabase project using the SQL Editor. Its behavior still needs end-to-end testing with non-production accounts before public launch.
+
+That project has no `supabase_migrations.schema_migrations` history table; reconcile migration history before using `supabase db push`.
+
+### Vercel deployment
+
+Vercel can build this Vite app with `npm run build` and publish the `dist` directory. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` as Vercel environment variables for Preview and Production. Do not add the service-role key, database password, or odds-provider key to frontend environment variables.
+
+After Vercel assigns the app URL, set it as the Supabase Auth Site URL and add the exact production and preview origins to the Auth redirect allow list. Confirm email is enabled in Supabase Auth; verify signup, resend-confirmation, and sign-in using an unconfirmed test account before public launch. The repository's `vercel.json` rewrites app routes to the Vite entry point.
 
 
 
