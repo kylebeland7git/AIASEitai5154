@@ -1,6 +1,7 @@
 Final Project Outline
 
 VERCEL DEPLOYMENT LINK: https://aias-eitai5154.vercel.app/
+Join My SmartDice Fantasy League! Code:C37D178BB87C
 
 SmartDice
 
