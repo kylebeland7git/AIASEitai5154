@@ -394,13 +394,49 @@ B. PROJECT REVIEW
 
 
 3. AI Models & Tools Used
+Gemini 
+-Used for Logo
 
+ChatGPT
+-Used for prompt engineering
+-Testing
+-Spec Files
+-Next Steps
+
+Claude
+-UI Design
+-SQL Generation
+-Deployment & Implementation
+-Architecture
 4. AI Engineering Analysis
+What AI Tools did particularly well
+    -Claude quick code that works. Testing was quick
+    -ChatGPT Cleaning up prompt generation was amazing
+
+What AI Tools Struggled with
+    -Claude context of the application and its purposes
+    -Claude project architecture understanding, despite spec file instructions
+    -ChatGPT had little scope as it was not tied to a terminal or VS Code.
+
+Tradeoffs & Challenges
+    - Challenges
+        -As a first project, understanding how databases tie together was a completely new challenge that took alot for me to understand
+        -The scope of even a small project like this is larger than I would anticipate. It took alot of moving parts and there are still alot of things I continue to miss that I dont consider whilst developing
+
+    Chain of thought prompting worked really well when trying to rework an idea. Spec files were very useful for claude to reference.
 
 5. Engineering Reflection
+    How you would have approached the project without AI.
+        -Without AI, I would not have been able to complete much of this project at all. as someone with base level experience with all languages that this project used, I would not have had a fully functional mock gambling website with an integrated database.
+    What AI helped you accomplish more effectively.
+        Speed, accuracy, and understanding of the next steps
+    What AI made more difficult or potentially worse.
+        Mistake mitigation, as someone with little context on a development environment, this was somethiing I had to be extra cautious of. Claude in particular is something that has alot of power and does not always explain what it is doing.
+    What you learned about engineering software with AI.
+        AI is so powerful and efficient. I think we should embrace AI's capabilities as long as we can ensure a safe environment to do so. Regardless, software development still needs a human guide in order for AI to reach its full potential.
 
 6. Supporting Docs
     architecture.md
     security.md
     CLAUDE.md
-
+    testing.md
