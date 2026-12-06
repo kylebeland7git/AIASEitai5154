@@ -475,6 +475,88 @@
   gap: 16px;
 }
 
+.feature-bet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+  gap: 14px;
+}
+
+.feature-bet-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--panel);
+}
+
+.feature-bet-card-heading,
+.feature-bet-matchup,
+.feature-bet-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.feature-bet-card-heading {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.feature-bet-card-heading > span:first-child,
+.feature-bet-matchup > span,
+.feature-bet-pick > span:first-child {
+  color: var(--text-muted);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 1px;
+}
+
+.feature-bet-matchup strong,
+.feature-bet-pick > strong {
+  color: var(--text-strong);
+  font-size: 13px;
+}
+
+.feature-bet-matchup time {
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.feature-bet-pick {
+  min-height: 77px;
+  padding: 12px;
+  border: 1px solid #303a33;
+  border-radius: 9px;
+  background: #171d19;
+}
+
+.feature-bet-odds {
+  color: #b1ebc3;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.feature-bet-unavailable {
+  margin: -7px 0 0;
+  color: #ffb09f;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.feature-bet-select {
+  width: 100%;
+  margin-top: auto;
+}
+
+.feature-bet-select.selected {
+  border-color: var(--accent);
+  color: var(--text-strong);
+  background: #1d2b22;
+}
+
 .event-card {
   padding: 21px;
   border: 1px solid var(--border);
@@ -1561,6 +1643,29 @@
   border: 1px solid var(--border);
   border-radius: 10px;
   background: #151b17;
+}
+
+.feature-date-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #151b17;
+}
+
+.feature-date-toolbar > strong {
+  color: var(--text-strong);
+  font-size: 11px;
+}
+
+.feature-date-toolbar > span {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 10px;
 }
 
 .catalog-toolbar label {

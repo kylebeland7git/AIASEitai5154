@@ -18,6 +18,12 @@ import {
   type FantasyWalletBalance,
 } from './lib/bettingContext'
 import { getCurrentAndUpcomingEvents } from './lib/eventCatalog'
+import {
+  ACTIVE_FEATURE_BET_DATE,
+  formatAmericanOdds,
+  formatEasternDateLabel,
+  getDailyFeaturedBets,
+} from './lib/featureBets'
 import { supabase } from './lib/supabase'
 import './App.css'
 
@@ -161,7 +167,7 @@ function getErrorMessage(error: unknown) {
 }
 
 function formatOdds(odds: number | null) {
-  return odds === null ? '—' : Number(odds).toFixed(2)
+  return formatAmericanOdds(odds === null ? null : Number(odds))
 }
 
 function formatCurrency(amount: number) {
@@ -337,7 +343,6 @@ function App() {
   const [selectedLeagueId, setSelectedLeagueId] = useState(
     () => new URLSearchParams(window.location.search).get('league') ?? '',
   )
-  const [selectedSport, setSelectedSport] = useState('all')
   const [fantasyWallet, setFantasyWallet] = useState<FantasyWalletBalance | null>(null)
   const [leagueStandings, setLeagueStandings] = useState<FantasyStanding[]>([])
   const [leagueError, setLeagueError] = useState('')
@@ -394,9 +399,10 @@ function App() {
     || (selectedLeague.sport === 'all' || event.sport.toLowerCase() === selectedLeague.sport.toLowerCase())
     && (selectedLeague.league === 'all' || event.league?.toLowerCase() === selectedLeague.league.toLowerCase()),
   )
-  const catalogEvents = getCurrentAndUpcomingEvents(leagueFilteredEvents, now)
-  const displayedEvents = (activePage === 'shuffle'
-    ? leagueFilteredEvents.filter((event) =>
+  const featureBets = getDailyFeaturedBets(currentDashboard?.events ?? [], ACTIVE_FEATURE_BET_DATE)
+  const featureDateLabel = formatEasternDateLabel(ACTIVE_FEATURE_BET_DATE)
+  const displayedEvents = leagueFilteredEvents
+    .filter((event) =>
       event.status === 'scheduled'
       && isBettingWindowOpen(event.starts_at, now)
       && event.event_markets.some((market) =>
@@ -405,7 +411,6 @@ function App() {
     ).sort((first, second) =>
       getDailyShuffleOrder(first, todayKey) - getDailyShuffleOrder(second, todayKey),
     )
-    : catalogEvents.filter((event) => selectedSport === 'all' || event.sport === selectedSport))
   const returnBets = previousVisit
     ? (currentDashboard?.bets ?? []).filter((bet) =>
       bet.settled_at !== null
@@ -1372,28 +1377,20 @@ function App() {
                 <section className="matchups-section" aria-labelledby="matchups-title">
                   <div className="subsection-heading">
                     <div>
-                      <h2 id="matchups-title">{activePage === 'shuffle' ? "Today's available picks" : 'Event catalog'}</h2>
+                      <h2 id="matchups-title">{activePage === 'shuffle' ? "Today's available picks" : "Today's feature bets"}</h2>
                       <p className="muted">
                         {activePage === 'shuffle'
                           ? 'Daily rotation of real catalog markets inside the seven-day betting window.'
-                          : 'Today and upcoming events, ordered by start date. Expand a market to see its available lines.'}
+                          : 'Six curated practice picks for each date, selected from supplied event and market data.'}
                       </p>
                     </div>
                   </div>
 
                   {activePage === 'bet' && (
                     <>
-                      <div className="catalog-toolbar">
-                        <label htmlFor="catalog-sport">Sport</label>
-                        <select
-                          id="catalog-sport"
-                          onChange={(event) => setSelectedSport(event.target.value)}
-                          value={selectedSport}
-                        >
-                          <option value="all">All sports</option>
-                          {sportOptions.map((sport) => <option key={sport} value={sport}>{sport}</option>)}
-                        </select>
-                        <span>Ordered by start date · Previous-day events are hidden</span>
+                      <div className="feature-date-toolbar">
+                        <strong>{featureDateLabel}</strong>
+                        <span>Six featured bets · Eastern Time</span>
                       </div>
                       <div className="league-bet-selector">
                         <label htmlFor="bet-league">Betting balance</label>
@@ -1433,13 +1430,116 @@ function App() {
                   {betError && <p className="form-message error" role="alert">{betError}</p>}
                   {betMessage && <p className="form-message success" role="status">{betMessage}</p>}
 
-                  {displayedEvents.length === 0 ? (
+                  {activePage === 'bet' ? (
+                    <div className="feature-bet-grid">
+                      {featureBets.map((featuredBet, index) => {
+                        const { spec, event, market, outcome } = featuredBet
+                        const isOutsideLeague = Boolean(
+                          event && selectedLeague
+                          && (
+                            (selectedLeague.sport !== 'all'
+                              && event.sport.toLowerCase() !== selectedLeague.sport.toLowerCase())
+                            || (selectedLeague.league !== 'all'
+                              && event.league?.toLowerCase() !== selectedLeague.league.toLowerCase())
+                          ),
+                        )
+                        const isSelected = Boolean(
+                          market && outcome
+                          && selectedOutcomeByMarket[market.id] === outcome.id,
+                        )
+                        const canBet = Boolean(
+                          !isOutsideLeague
+                          &&
+                          event?.status === 'scheduled'
+                          && market?.status === 'open'
+                          && outcome?.result === 'pending'
+                          && isBettingWindowOpen(event.starts_at, now),
+                        )
+                        const canSelect =
+                          canBet
+                          && (isSelected || selectedLegs.length < 10)
+                        const isUnavailable = !event || !market || !outcome
+
+                        return (
+                          <article className="feature-bet-card" key={spec.id}>
+                            <div className="feature-bet-card-heading">
+                              <span>FEATURE {index + 1}</span>
+                              <span className={`event-status ${canBet ? 'scheduled' : 'cancelled'}`}>
+                                {isUnavailable
+                                  ? 'LINE UNAVAILABLE'
+                                  : isOutsideLeague
+                                  ? 'LEAGUE FILTER'
+                                  : canBet ? 'OPEN' : 'CLOSED'}
+                              </span>
+                            </div>
+                            <div className="feature-bet-matchup">
+                              <span>{spec.league}</span>
+                              <strong>{spec.matchupLabel}</strong>
+                              <time>
+                                {event
+                                  ? new Date(event.starts_at).toLocaleString('en-US', {
+                                    timeZone: 'America/New_York',
+                                    dateStyle: 'medium',
+                                    timeStyle: 'short',
+                                    timeZoneName: 'short',
+                                  })
+                                  : 'Scheduled time unavailable'}
+                              </time>
+                            </div>
+                            <div className="feature-bet-pick">
+                              <span>FEATURED PICK</span>
+                              <strong>{spec.pickLabel}</strong>
+                              <span className="feature-bet-odds">
+                                {outcome ? formatOdds(Number(outcome.odds)) : '—'}
+                              </span>
+                            </div>
+                            {isUnavailable && (
+                              <p className="feature-bet-unavailable">
+                                Supplied event or exact market line is not loaded in the catalog.
+                              </p>
+                            )}
+                            {isOutsideLeague && (
+                              <p className="feature-bet-unavailable">
+                                This pick does not match the selected fantasy league.
+                              </p>
+                            )}
+                            {event && market && outcome && !canBet && (
+                              <p className="feature-bet-unavailable">
+                                {event.status === 'scheduled'
+                                  ? 'Betting is closed for this scheduled event.'
+                                  : `Betting is closed · event ${event.status}.`}
+                              </p>
+                            )}
+                            <button
+                              aria-pressed={isSelected}
+                              className={`button button-primary feature-bet-select${isSelected ? ' selected' : ''}`}
+                              disabled={!canSelect}
+                              onClick={() => {
+                                setBetError('')
+                                setBetMessage('')
+                                setSelectedOutcomeByMarket((current) => {
+                                  const next = { ...current }
+                                  if (isSelected && market) {
+                                    delete next[market.id]
+                                  } else if (market && outcome) {
+                                    next[market.id] = outcome.id
+                                  }
+                                  return next
+                                })
+                              }}
+                              type="button"
+                            >
+                              {isSelected ? 'Added to slip' : 'Add to slip'}
+                            </button>
+                          </article>
+                        )
+                      })}
+                    </div>
+                  ) : displayedEvents.length === 0 ? (
                     <div className="empty-state">
-                      <h2>{activePage === 'shuffle' ? 'No open catalog picks today' : 'No events in this catalog view'}</h2>
+                      <h2>No open catalog picks today</h2>
                       <p>
-                        {activePage === 'shuffle'
-                          ? 'The shuffle only uses supplied scheduled events and priced markets inside the seven-day window.'
-                          : 'No supplied event is scheduled for today or later with the selected sport. New market lines will appear here when added to the catalog.'}
+                        The shuffle only uses supplied scheduled events and priced markets inside the seven-day window.
                       </p>
                     </div>
                   ) : (

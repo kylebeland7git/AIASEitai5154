@@ -249,8 +249,12 @@ If league calendar reporting is added, it must be clearly separated from
 the personal calendar and must use only the selected league's eligible
 activity.
 4.6 Event catalog and bet slip
-- Display scheduled events and available priced markets from the
+- For the active date, show exactly six curated feature bets and no other
+  dates; label the date in Eastern Time. Every feature must resolve
+  to its scheduled event, market, and supplied priced outcome in the
   existing catalog.
+- Keep the broader supplied event catalog available to the daily shuffle;
+  do not generate or infer fixtures, markets, or odds for feature picks.
 - Support the existing market types: moneyline, spread, total, and
   player props where supplied.
 - Allow up to 10 selections per slip, with no more than one selection
