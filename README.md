@@ -1,5 +1,7 @@
 Final Project Outline
 
+VERCEL DEPLOYMENT LINK: https://aias-eitai5154.vercel.app/
+
 SmartDice
 
 A. PROJECT OUTLINE
