@@ -226,14 +226,13 @@ Daily Shuffle should be accessible from Home and Personal Betting.
   Personal Betting flow or another supported context.
 - Do not let a Daily Shuffle selection bypass normal wager, balance,
   event-window, or database validation.
-4.4 Previous Session Results
-Previous Session Results should be accessible from Home.
-- Show results when the user returns on a different local calendar
-  day.
-- Compare settled results since the previous visit.
+4.4 Previous Login Results
+Previous Login Results should be accessible from Home.
+- Show settled results since the previous successful login.
+- Display the previous login timestamp in Eastern Time.
 - Include only the signed-in user's eligible personal results unless a
   separate league-results view is explicitly provided.
-- Clearly label the date range and the relevant time zone.
+- Clearly label the date range and time zone.
 - Do not count pending bets as wins or losses.
 - Avoid exposing login/session details to other users.
 4.5 Betting Calendar

@@ -18,6 +18,7 @@ import {
   type FantasyWalletBalance,
 } from './lib/bettingContext'
 import { getCurrentAndUpcomingEvents } from './lib/eventCatalog'
+import { formatLoginTimestamp, getPreviousLoginTimestamp } from './lib/loginHistory'
 import {
   ACTIVE_FEATURE_BET_DATE,
   formatAmericanOdds,
@@ -55,7 +56,7 @@ type FantasyStanding = {
   active_bets: number
 }
 
-type PreviousVisit = {
+type PreviousLogin = {
   since: string
   priorDate: string
 }
@@ -347,7 +348,7 @@ function PublicFeaturedBets({
             <article className="feature-bet-card" key={spec.id}>
               <div className="feature-bet-card-heading">
                 <span>FEATURE {index + 1}</span>
-                <span className="event-status scheduled">SIGN IN TO PLACE</span>
+                <span className="event-status">PREVIEW ONLY</span>
               </div>
               <div className="feature-bet-matchup">
                 <span>{spec.league}</span>
@@ -359,10 +360,10 @@ function PublicFeaturedBets({
                 <span className="feature-bet-odds">{suppliedOdds}</span>
               </div>
               <p className="feature-bet-unavailable">
-                Sign in to verify the current database line and event availability.
+                Sign in to confirm the event is still upcoming and its current market is open.
               </p>
               <a className="button button-primary feature-bet-select" href="#email">
-                Sign in to place
+                Sign in to check availability
               </a>
             </article>
           )
@@ -403,7 +404,9 @@ function App() {
   const [leagueDailyLimit, setLeagueDailyLimit] = useState('5')
   const [leagueSeasonMode, setLeagueSeasonMode] = useState<FantasyLeague['season_mode']>('full_season')
   const [inviteCodeInput, setInviteCodeInput] = useState('')
-  const [previousVisit, setPreviousVisit] = useState<PreviousVisit | null>(null)
+  const [previousLogin, setPreviousLogin] = useState<PreviousLogin | null>(null)
+  const [isLoadingLoginHistory, setIsLoadingLoginHistory] = useState(false)
+  const [loginHistoryError, setLoginHistoryError] = useState('')
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const today = new Date()
     return new Date(Date.UTC(today.getFullYear(), today.getMonth(), 1))
@@ -462,10 +465,10 @@ function App() {
     ).sort((first, second) =>
       getDailyShuffleOrder(first, todayKey) - getDailyShuffleOrder(second, todayKey),
     )
-  const returnBets = previousVisit
+  const returnBets = previousLogin
     ? (currentDashboard?.bets ?? []).filter((bet) =>
       bet.settled_at !== null
-      && bet.settled_at >= previousVisit.since
+      && bet.settled_at >= previousLogin.since
       && bet.status !== 'pending',
     )
     : []
@@ -679,23 +682,50 @@ function App() {
   }, [])
 
   useEffect(() => {
+    let isCurrent = true
+    setPreviousLogin(null)
+    setLoginHistoryError('')
+
     if (!userId) {
-      setPreviousVisit(null)
-      return
+      setIsLoadingLoginHistory(false)
+      return () => {
+        isCurrent = false
+      }
     }
 
-    const key = `smartdice-last-visit:${userId}`
-    const currentTime = new Date()
-    const previousTime = Number(window.localStorage.getItem(key))
-    if (Number.isFinite(previousTime) && previousTime > 0) {
-      const priorDate = new Date(previousTime)
-      setPreviousVisit(priorDate.toDateString() === currentTime.toDateString()
-        ? null
-        : { since: priorDate.toISOString(), priorDate: priorDate.toLocaleDateString() })
-    } else {
-      setPreviousVisit(null)
+    setIsLoadingLoginHistory(true)
+    const loadLoginHistory = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('login_history')
+          .select('logged_at')
+          .eq('user_id', userId)
+          .order('logged_at', { ascending: false })
+          .limit(2)
+        if (!isCurrent) return
+        if (error) {
+          setLoginHistoryError(error.message)
+          return
+        }
+
+        const previousLoginAt = getPreviousLoginTimestamp(data ?? [])
+        setPreviousLogin(previousLoginAt
+          ? {
+            since: previousLoginAt,
+            priorDate: formatLoginTimestamp(previousLoginAt),
+          }
+          : null)
+      } catch (error: unknown) {
+        if (isCurrent) setLoginHistoryError(getErrorMessage(error))
+      } finally {
+        if (isCurrent) setIsLoadingLoginHistory(false)
+      }
     }
-    window.localStorage.setItem(key, String(currentTime.getTime()))
+    void loadLoginHistory()
+
+    return () => {
+      isCurrent = false
+    }
   }, [userId])
 
   useEffect(() => {
@@ -1865,18 +1895,25 @@ function App() {
                   <section className="last-login-panel" aria-labelledby="last-login-heading">
                     <div className="subsection-heading">
                       <div>
-                        <h2 id="last-login-heading">Results since your last login</h2>
+                        <h2 id="last-login-heading">Results since your previous successful login</h2>
                         <p className="muted">
-                          {previousVisit
-                            ? `Your previous visit was ${previousVisit.priorDate}.`
-                            : 'Come back on a different day to see results settled since your previous visit.'}
+                          {previousLogin
+                            ? `Your previous login was ${previousLogin.priorDate}.`
+                            : 'Only results settled after your previous successful login appear here.'}
                         </p>
                       </div>
                     </div>
-                    {!previousVisit ? (
+                    {isLoadingLoginHistory ? (
+                      <div className="empty-state" role="status">Loading your login history…</div>
+                    ) : loginHistoryError ? (
+                      <div className="empty-state" role="alert">
+                        <h2>Login history is unavailable</h2>
+                        <p>{loginHistoryError}</p>
+                      </div>
+                    ) : !previousLogin ? (
                       <div className="empty-state">
-                        <h2>No separate-day login to compare yet</h2>
-                        <p>This reminder is saved on this browser and is private to your account.</p>
+                        <h2>No previous login recorded yet</h2>
+                        <p>Once another successful login is recorded, results settled since that login will appear here.</p>
                       </div>
                     ) : returnBets.length === 0 ? (
                       <div className="empty-state">

@@ -335,6 +335,7 @@ Focused checks for this slice:
 ```powershell
 node --experimental-strip-types --test tests/bettingMath.test.ts
 node --experimental-strip-types --test tests/bettingContext.test.ts
+node --experimental-strip-types --test tests/loginHistory.test.ts
 node --experimental-strip-types --test tests/oddsFeed.test.ts
 npm run build
 npm run lint
@@ -344,11 +345,13 @@ npm run lint
 
 The signed-in home page highlights personal progress and fantasy leagues, with direct access to the calendar and last-login results. The personal-progress page contains performance, personal betting, calendar, and last-login tools. Each fantasy league has its own entry into the betting catalog and uses its separate league wallet. The catalog and daily shuffle use only supplied events and priced markets; the catalog is ordered by event start date and the shuffle changes its stable ordering each local day. Neither fabricates picks or odds. All bets are placed through the existing Supabase RPCs, and event, market, and bet updates continue to refresh through Supabase Realtime.
 
-The last-login page compares settled results since the previous visit on a different local calendar day. Its visit marker is private to the signed-in user and stored in that browser's local storage. The calendar groups settled net by UTC settlement date; pending slips are excluded and voids contribute zero.
+The last-login page compares settled results since the previous successful login. Successful sign-in timestamps are recorded by a database trigger in the private `public.login_history` table, with RLS limiting reads to the signed-in user; timestamps display in Eastern Time. The calendar groups settled net by UTC settlement date; pending slips are excluded and voids contribute zero.
 
 Fantasy leagues are created and joined with a shareable invite code. Each league supports at most 10 members (including its creator), and each user may belong to at most 2 leagues across created and joined leagues. The creator selects a sport/competition, a daily bet limit (1–50), and an all-time, full-season, calendar-month, or rolling-30-day standings period. Only league-tagged practice bets count toward standings. Personal bets use the personal wallet; each user has a separate persistent $1,000 starting wallet for each league. The database checks membership, league capacity, sport/competition, daily limits, and the selected wallet when placing a league bet.
 
 Apply `supabase/migrations/20261206100000_add_fantasy_leagues.sql` after the market/parlay migration, then `supabase/migrations/20261208100000_add_fantasy_league_wallets.sql` to add isolated fantasy wallets, and `supabase/migrations/20261208110000_enforce_fantasy_league_limits.sql` to enforce league caps. Creating a league requires at least one signed-in member; other players join by entering its invite code. The wallet migration has been applied to the currently connected hosted Supabase project using the SQL Editor; the league-limit migration still needs to be applied. These behaviors need end-to-end testing with non-production accounts before public launch.
+
+Apply `supabase/migrations/20261209100000_add_successful_login_history.sql` to record successful Supabase Auth sign-ins, backfill each existing account's latest sign-in as a baseline, and expose only the current user's records. This migration must be applied before the Last Login results page can load login history.
 
 That project has no `supabase_migrations.schema_migrations` history table; reconcile migration history before using `supabase db push`.
 
