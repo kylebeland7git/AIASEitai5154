@@ -46,14 +46,15 @@ SmartDice
 │   ├── Active Bets
 │   ├── Bet History
 │   ├── Daily Shuffle
-├── Fantasy League
-│   ├── League Dashboard
-│   ├── My Leagues
-│   ├── Create League
-│   ├── Join League
-│   ├── League Standings
-│   ├── League Bet Catalog / Bet Slip
-│   └── League Activity and History
+├── Fantasy Leagues
+│   ├── League Hub
+│   │   ├── Join a League
+│   │   ├── Create a League
+│   │   └── Your Leagues
+│   └── League Details
+│       ├── League Balance and Standings
+│       ├── League Bets
+│       └── Place a League Bet
 └── Account / Settings
 The exact route names may follow the existing project's conventions. The
 important requirement is that Personal Betting and Fantasy League have
@@ -97,7 +98,7 @@ It must have its own:
 - Bet history.
 - Earnings/losses and win-rate calculations.
 - Daily Shuffle participation, where applicable.
-- Calendar and performance reporting.
+- Performance reporting.
 Only bets placed in the Personal Betting environment should affect the
 Personal Betting balance and personal performance statistics.
 3.2 Fantasy League
@@ -184,15 +185,16 @@ The Personal Betting dashboard should prioritize:
 - Clear access to browse events and review personal bet activity.
 4.2 Fantasy League flow
 Home
-  → Fantasy League
-      → My Leagues
-          → Select League
-              → League Dashboard
-              → Standings
-              → League Activity
-              → Place League Bet
-      → Create League
-      → Join League with Invite Code
+  → Fantasy Leagues
+      → Join a League with an Invite Code
+      → Create a League
+      → Your Leagues
+          → Select a League
+              → League Details
+              → Standings and Bets
+              → Place a League Bet
+The league hub, join form, create form, and selected league details are
+separate views. Do not combine them into one dashboard.
 League creation and membership should retain the supported
 configuration:
 - Sport or competition.
@@ -202,9 +204,9 @@ configuration:
   - Full season
   - Calendar month
   - Rolling 30-day period
-The League Dashboard should show the selected league's identity, the
-user's position, standings, league activity, applicable rules, and the
-fantasy balance relevant to the chosen wallet model.
+The League Details view should show the selected league's identity,
+standings, bet activity, applicable rules, and that league's fantasy
+balance.
 
 League bet placement should follow the same clear event/market/slip
 interaction pattern as Personal Betting, but must be explicitly scoped
@@ -490,8 +492,9 @@ Work incrementally. Do not rewrite the whole application in one pass.
    - Ensure every displayed metric uses personal-only data and the
      personal balance.
 6. Refine Fantasy League
-   - Organize league discovery, creation, joining, league dashboard,
-     standings, and league bet placement.
+   - Separate league discovery, creation, joining, and league details.
+   - Keep standings, league bets, and bet placement within the selected
+     league.
    - Ensure the selected league and fantasy balance are explicit.
    - Implement or adapt the separate fantasy balance model only after
      reviewing the existing schema.
