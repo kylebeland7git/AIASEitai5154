@@ -1061,6 +1061,7 @@ function App() {
           <nav className="main-navigation" aria-label="Main navigation">
             {([
               ['home', 'Home'],
+              ['bet', 'Place a bet'],
               ['progress', 'Personal progress'],
               ['calendar', 'Calendar'],
               ['results', 'Last login'],
@@ -1128,11 +1129,15 @@ function App() {
 
               <div className="auth-card-content">
                 <h2 id="auth-title">
-                  {authMode === 'signin' ? 'Welcome back' : 'Create your account'}
+                  {authMode === 'signin'
+                    ? activePage === 'bet' ? 'Sign in to place a bet' : 'Welcome back'
+                    : 'Create your account'}
                 </h2>
                 <p className="muted">
                   {authMode === 'signin'
-                    ? 'Sign in to see the latest matchups.'
+                    ? activePage === 'bet'
+                      ? "Sign in to open today's six featured practice bets."
+                      : 'Sign in to see the latest matchups.'
                     : 'Use your email to get started.'}
                 </p>
 
@@ -1246,14 +1251,14 @@ function App() {
                         <span className="feature-link">Open fantasy league <span aria-hidden="true">↗</span></span>
                       </button>
                       <button
-                        className="home-feature-card progress-feature"
-                        onClick={() => navigateTo('progress')}
+                        className="home-feature-card bet-feature"
+                        onClick={() => navigateTo('bet')}
                         type="button"
                       >
-                        <span className="feature-kicker">YOUR PERSONAL PRACTICE</span>
-                        <strong>Personal Progress Betting</strong>
-                        <span>Place practice bets and review your results, calendar, and performance.</span>
-                        <span className="feature-link">Open personal progress <span aria-hidden="true">↗</span></span>
+                        <span className="feature-kicker">TODAY'S FEATURED PICKS</span>
+                        <strong>Place a bet</strong>
+                        <span>Choose from six featured practice bets for December 6.</span>
+                        <span className="feature-link">Open today's bets <span aria-hidden="true">↗</span></span>
                       </button>
                     </section>
 
