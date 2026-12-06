@@ -93,6 +93,8 @@ Verify that completed event results are correctly matched to submitted bets.
 
 This is a critical testing requirement. Verify that processed bet results are pushed back to the correct users and reflected throughout the application.
 
+- [ ] The signed-in home page refresh reloads saved results and balances.
+- [ ] Home refresh does not enter outcomes or trigger settlement.
 - [ ] Settled bets are returned to the correct user account.
 - [ ] Users can see the final outcome of their submitted bets.
 - [ ] Win/loss status is displayed correctly.

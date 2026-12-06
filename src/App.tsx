@@ -459,6 +459,8 @@ function App() {
   const [pendingVerificationEmail, setPendingVerificationEmail] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [dashboard, setDashboard] = useState<DashboardData | null>(null)
+  const [isRefreshingResults, setIsRefreshingResults] = useState(false)
+  const [resultsRefreshMessage, setResultsRefreshMessage] = useState('')
   const [selectedOutcomeByMarket, setSelectedOutcomeByMarket] = useState<Record<string, string>>({})
   const [stakeInput, setStakeInput] = useState('')
   const [isSubmittingBet, setIsSubmittingBet] = useState(false)
@@ -568,7 +570,7 @@ function App() {
   }
 
   const loadDashboard = useCallback(async (showLoading = true) => {
-    if (!userId) return
+    if (!userId) return false
 
     if (showLoading) {
       setDashboard((current) => current?.userId === userId
@@ -636,6 +638,7 @@ function App() {
         error: '',
         isLoading: false,
       })
+      return true
     } catch (error: unknown) {
       setDashboard((current) => ({
         userId,
@@ -645,6 +648,7 @@ function App() {
         error: getErrorMessage(error),
         isLoading: false,
       }))
+      return false
     }
   }, [userId])
 
@@ -709,6 +713,33 @@ function App() {
     setFantasyWallet(wallet)
     return wallet
   }, [userId])
+
+  const handleRefreshResults = async () => {
+    setIsRefreshingResults(true)
+    setResultsRefreshMessage('')
+
+    try {
+      const dashboardRefreshed = await loadDashboard(false)
+      let walletRefreshed = true
+      if (selectedLeagueId) {
+        try {
+          await loadFantasyWallet(selectedLeagueId)
+          setLeagueError('')
+        } catch (error: unknown) {
+          setLeagueError(getErrorMessage(error))
+          walletRefreshed = false
+        }
+      }
+
+      setResultsRefreshMessage(
+        dashboardRefreshed && walletRefreshed
+          ? 'Latest saved results and balances are loaded.'
+          : 'Refresh was incomplete. Check the error message and try again.',
+      )
+    } finally {
+      setIsRefreshingResults(false)
+    }
+  }
 
   useEffect(() => {
     if (!userId || !selectedLeagueId) {
@@ -1426,6 +1457,31 @@ function App() {
                       </button>
                     </section>
 
+                    <section className="home-results-refresh" aria-labelledby="results-refresh-title">
+                      <div className="home-results-refresh-copy">
+                        <p className="feature-kicker">RESULTS UPDATE</p>
+                        <h2 id="results-refresh-title">Refresh saved results</h2>
+                        <p>
+                          After verified results are manually entered, often around 8:00 AM Eastern,
+                          refresh here to load the latest results and balances. This button only
+                          reloads saved data.
+                        </p>
+                        {resultsRefreshMessage && (
+                          <p className="home-results-refresh-status" role="status" aria-live="polite">
+                            {resultsRefreshMessage}
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        className="button button-quiet"
+                        type="button"
+                        onClick={() => void handleRefreshResults()}
+                        disabled={isRefreshingResults}
+                        aria-busy={isRefreshingResults}
+                      >
+                        {isRefreshingResults ? 'Refreshing...' : 'Refresh results'}
+                      </button>
+                    </section>
                   </>
                 )}
 

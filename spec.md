@@ -265,6 +265,9 @@ existing betting rules.
 - Final outcomes may be manually supplied by the project owner when
   results are published, at a requested time such as midnight or 8:00
   AM Eastern. This is an on-demand update, not a scheduled job.
+- The signed-in home page provides a refresh action to reload results
+  and balances already saved in the database, including after the
+  requested 8:00 AM Eastern update. It does not enter or settle results.
 - A trusted operator must verify the exact event, market, final score,
   and player statistic where applicable, then set market outcomes
   before completing the event. Existing database triggers settle slips
