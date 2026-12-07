@@ -58,7 +58,7 @@ export type DailyFeaturedBet = {
 }
 
 export const FEATURE_BET_DATES = ['2026-12-06', '2026-12-07'] as const
-export const ACTIVE_FEATURE_BET_DATE = '2026-12-06'
+export const ACTIVE_FEATURE_BET_DATE = '2026-12-07'
 
 export const FEATURED_BETS: readonly FeaturedBetSpec[] = [
   {

@@ -23,7 +23,7 @@ test('the configured feature board contains six picks for each separate date', (
 })
 
 test('only the active date is shown on the place-a-bet board', () => {
-  assert.equal(ACTIVE_FEATURE_BET_DATE, '2026-12-06')
+  assert.equal(ACTIVE_FEATURE_BET_DATE, '2026-12-07')
   assert.equal(
     FEATURED_BETS.filter((bet) => bet.dateKey === ACTIVE_FEATURE_BET_DATE).length,
     6,
